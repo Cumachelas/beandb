@@ -1,161 +1,88 @@
-<!-- Alle Brühwerte einer Methode, gemeinsam für Brühungen und Rezepte -->
+<!-- Werte vor dem Brühen, gemeinsam für Brühungen und Rezepte -->
 <script lang="ts">
-	import Plus from '@lucide/svelte/icons/plus';
-	import Trash2 from '@lucide/svelte/icons/trash-2';
-	import { num, parseNum, ratioText, time } from '#lib/format.ts';
-	import { METHODS, ratio, type BrewValues, type MethodId, type ParamValue } from '#lib/methods.ts';
+	import { num, parseNum, ratioText } from '#lib/format.ts';
+	import { METHODS, ratio, scale, type BrewValues, type MethodId } from '#lib/methods.ts';
+	import type { Brewer, Grinder } from '#lib/server/repo.ts';
+	import FieldGrid from './FieldGrid.svelte';
+	import GearPicker from './GearPicker.svelte';
 	import Stepper from './Stepper.svelte';
 
 	interface Props {
-		method: MethodId;
-		values: BrewValues;
-		grinders: { id: number; name: string }[];
-		newGrinder: string;
-		target?: { time: number | null; laps: Record<string, number> };
+		method: MethodId; values: BrewValues; grinders: Grinder[]; brewers: Brewer[]; newGrinder: string; newBrewer: string;
+		/** Rezepte zeigen auch Felder, die sonst erst nach dem Brühen kommen */
+		all?: boolean;
 	}
-	let { method, values = $bindable(), grinders, newGrinder = $bindable(), target }: Props = $props();
+	let { method, values = $bindable(), grinders, brewers, newGrinder = $bindable(), newBrewer = $bindable(), all = false }: Props = $props();
 
 	const m = $derived(METHODS[method]);
 	const id = $props.id();
-	let addGrinder = $state(false);
+	const byYield = $derived(m.ratioBy === 'yield');
+	const waterField = $derived(m.fields.find((f) => f.key === 'water'));
+	const fields = $derived(m.fields.filter((f) => f.key !== 'water' && f.key !== 'tds' && (all || !f.after)));
+	const current = $derived(ratio(method, values));
+	const presets = $derived(byYield ? [1.5, 2, 2.5, 3] : method === 'moka' ? [8, 10, 12] : [15, 16, 17]);
+	const grindStep = $derived(grinders.find((g) => g.id === values.grinderId)?.step ?? (values.grind?.match(/[.,]/) ? 0.1 : 1));
 
-	function setParam(key: string, v: ParamValue | null | undefined) {
-		if (v == null || v === '') delete values.params[key];
-		else values.params[key] = v;
+	function setRatio(r: number) {
+		values.dose ??= m.start.dose;
+		const out = Math.round(values.dose * r);
+		if (byYield) values.yield = out;
+		else values.params.water = out;
 	}
-	const numParam = (key: string) => values.params[key] as number | undefined;
-
 	function bumpGrind(dir: number) {
 		const n = parseNum(values.grind ?? '');
 		if (n === undefined) return;
-		const step = values.grind?.match(/[.,]/) ? 0.1 : 1;
-		values.grind = num(Math.max(0, Math.round(((n ?? 0) + dir * step) * 100) / 100));
+		values.grind = num(Math.max(0, Math.round(((n ?? 0) + dir * grindStep) * 100) / 100));
 	}
 
-	function addStep() {
-		const last = values.steps.at(-1);
-		values.steps.push({
-			at: last ? last.at + 45 : 0,
-			...(last ? {} : numParam('bloomWater') ? { water: numParam('bloomWater') } : {}),
-			...(m.valve ? { valve: last?.valve ?? 'offen' } : {})
-		});
+	// Aufgüsse, die nicht mehr zur Wassermenge passen, auf Wunsch mitziehen
+	const lastPour = $derived(Math.max(0, ...values.steps.map((s) => s.water ?? 0)));
+	const water = $derived(values.params.water as number | undefined);
+	const mismatch = $derived(lastPour > 0 && water != null && lastPour !== water);
+	function fitSteps() {
+		const f = water! / lastPour;
+		const bloom = values.params.bloomWater;
+		if (typeof bloom === 'number') values.params.bloomWater = Math.round(bloom * f);
+		values.steps = scale({ ...values, dose: 1 }, f).steps;
 	}
-	const cumulative = $derived(Math.max(0, ...values.steps.map((s) => s.water ?? 0)));
 </script>
 
-<section class="grid gap-3">
-	<div class="grid grid-cols-2 gap-3">
-		<Stepper big label="In" unit="g" step={0.1} start={m.start.dose} min={0.1} max={1000} bind:value={values.dose} />
+<div class="grid grid-cols-2 gap-3">
+	<Stepper big label="Kaffee" unit="g" step={0.1} start={m.start.dose} min={0.1} max={1000} bind:value={values.dose} />
+	{#if byYield}
 		<Stepper big label="Yield" unit="g" step={1} start={m.start.yield} min={0.1} max={5000} bind:value={values.yield} />
-	</div>
-	<div class="grid grid-cols-2 items-end gap-3">
-		<Stepper big kind="time" label={m.timeLabel} start={target?.time ?? m.start.time} max={7200} bind:value={values.time} />
-		<div class="flex h-16 flex-col items-center justify-center rounded-xl bg-leaf-soft text-leaf">
-			<span class="text-sm font-medium">Ratio</span>
-			<span class="figures text-xl font-bold">{ratioText(ratio(method, values)) || '–'}</span>
-		</div>
-	</div>
-	<p class="text-sm text-muted">
-		{m.timeLabel}: {m.timeHint}.{#if target?.time != null}{' '}Ziel: <span class="figures font-semibold text-ink">{time(target.time)}</span>{/if}
-	</p>
-</section>
+	{:else if waterField?.type === 'number'}
+		<Stepper big label="Wasser" unit="g" step={5} start={waterField.start} max={5000} bind:value={() => values.params.water as number | undefined, (v) => { if (v == null) delete values.params.water; else values.params.water = v; }} />
+	{/if}
+</div>
 
-<section class="grid gap-3">
-	<h2>Mahlen</h2>
-	<div>
-		<label class="label" for="{id}-muehle">Mühle</label>
-		{#if addGrinder || !grinders.length}
-			<input id="{id}-muehle" class="field" bind:value={newGrinder} placeholder="Neue Mühle, z. B. Comandante C40" maxlength="80" autocomplete="off" />
-		{:else}
-			<div class="flex flex-wrap gap-2" id="{id}-muehle" role="group" aria-label="Mühle">
-				{#each grinders as g (g.id)}
-					<button type="button" class="chip" aria-pressed={values.grinderId === g.id}
-						onclick={() => (values.grinderId = values.grinderId === g.id ? null : g.id)}>{g.name}</button>
-				{/each}
-				<button type="button" class="chip" aria-label="Neue Mühle" onclick={() => (addGrinder = true)}><Plus size={18} /></button>
-			</div>
-		{/if}
-	</div>
-	<div>
-		<label class="label" for="{id}-grad">Mahlgrad</label>
-		<div class="flex gap-2">
-			<button type="button" class="btn text-2xl text-leaf" aria-label="Feiner, Zahl kleiner" onclick={() => bumpGrind(-1)}>−</button>
-			<input id="{id}-grad" class="field figures text-center text-xl font-semibold" value={values.grind ?? ''} maxlength="40" autocomplete="off"
-				placeholder="z. B. 24 oder 2.4.1" oninput={(e) => (values.grind = e.currentTarget.value || null)} />
-			<button type="button" class="btn text-2xl text-leaf" aria-label="Gröber, Zahl grösser" onclick={() => bumpGrind(1)}>+</button>
-		</div>
-	</div>
-</section>
-
-<section class="grid gap-3">
-	<h2>{m.name}</h2>
-	<div class="grid grid-cols-2 gap-3">
-		{#each m.fields as f (f.key)}
-			{#if f.type === 'number'}
-				<Stepper label={f.label} unit={f.unit} step={f.step} start={f.start} min={f.min} max={f.max}
-					bind:value={() => numParam(f.key), (v) => setParam(f.key, v)} />
-			{:else if f.type === 'time'}
-				<Stepper kind="time" label={f.label} start={target?.laps[f.key] ?? f.start} max={7200}
-					bind:value={() => numParam(f.key), (v) => setParam(f.key, v)} />
-			{:else if f.type === 'select'}
-				<div>
-					<label class="label" for="{id}-{f.key}">{f.label}</label>
-					<select id="{id}-{f.key}" class="field h-13" value={values.params[f.key] ?? ''} onchange={(e) => setParam(f.key, e.currentTarget.value)}>
-						<option value="">–</option>
-						{#each f.options as o (o)}<option value={o}>{o}</option>{/each}
-					</select>
-				</div>
-			{:else}
-				<fieldset>
-					<legend class="label">{f.label}</legend>
-					<div class="grid grid-cols-2 gap-2">
-						{#each [true, false] as v (v)}
-							<button type="button" class="chip h-13 justify-center" aria-pressed={values.params[f.key] === v}
-								onclick={() => setParam(f.key, values.params[f.key] === v ? null : v)}>{v ? 'Ja' : 'Nein'}</button>
-						{/each}
-					</div>
-				</fieldset>
-			{/if}
+<div>
+	<div class="label flex justify-between"><span>Ratio</span><span class="figures text-lg leading-none font-black">{ratioText(current) || '–'}</span></div>
+	<div class="grid gap-2" style="grid-template-columns: repeat({presets.length}, minmax(0, 1fr))">
+		{#each presets as r (r)}
+			<button type="button" class="chip figures px-1" aria-pressed={current != null && Math.abs(current - r) < 0.05} onclick={() => setRatio(r)}>1:{num(r)}</button>
 		{/each}
 	</div>
-</section>
+	{#if mismatch}
+		<p class="mt-2 flex flex-wrap items-center gap-x-3 text-sm">
+			<span>Die Aufgüsse enden bei {num(lastPour)} g.</span>
+			<button type="button" class="min-h-11 font-bold text-leaf underline decoration-2 underline-offset-4" onclick={fitSteps}>An {num(water)} g anpassen</button>
+		</p>
+	{/if}
+</div>
 
-{#if m.steps}
-	<section class="grid gap-3">
-		<div>
-			<h2>Aufgüsse</h2>
-			<p class="text-sm text-muted">Wasser jeweils als Gesamtmenge auf der Waage. Der Timer zeigt den nächsten Schritt.</p>
-		</div>
-		{#each values.steps as step, i (step)}
-			<div class="panel grid gap-3 p-3">
-				<div class="flex items-center justify-between">
-					<span class="font-semibold">Schritt {i + 1}</span>
-					<button type="button" aria-label="Schritt {i + 1} entfernen" class="-my-2 -mr-2 grid size-11 place-items-center text-muted" onclick={() => values.steps.splice(i, 1)}><Trash2 size={18} /></button>
-				</div>
-				<div class="grid grid-cols-2 gap-3">
-					<Stepper kind="time" label="Ab" step={5} start={0} max={7200} bind:value={() => step.at, (v) => (step.at = v ?? 0)} />
-					<Stepper label="Wasser bis" unit="g" step={5} start={values.steps[i - 1]?.water ?? 45} max={5000} bind:value={step.water} />
-				</div>
-				{#if m.valve}
-					<div class="grid grid-cols-2 items-end gap-3">
-						<fieldset>
-							<legend class="label">Ventil</legend>
-							<div class="grid grid-cols-2 gap-2">
-								{#each ['offen', 'zu'] as const as v (v)}
-									<button type="button" class="chip h-13 justify-center px-2" aria-pressed={step.valve === v} onclick={() => (step.valve = v)}>{v}</button>
-								{/each}
-							</div>
-						</fieldset>
-						<Stepper label="Andere Temp." unit="°C" start={numParam('temp') ?? 94} min={1} max={100} bind:value={step.temp} />
-					</div>
-				{/if}
-				<input class="field" aria-label="Notiz zu Schritt {i + 1}" placeholder="Notiz, z. B. schwenken" maxlength="120" value={step.note ?? ''}
-					oninput={(e) => (step.note = e.currentTarget.value || undefined)} />
-			</div>
-		{/each}
-		<button type="button" class="btn" onclick={addStep}><Plus size={20} /> Schritt</button>
-		{#if cumulative && numParam('water') && cumulative !== numParam('water')}
-			<p class="text-sm text-muted">Die Schritte enden bei {num(cumulative)} g, oben stehen {num(numParam('water'))} g Wasser.</p>
-		{/if}
-	</section>
-{/if}
+<div>
+	<label class="label" for="{id}-grad">Mahlgrad</label>
+	<div class="flex h-13 overflow-hidden rounded-brutalist border-2 border-foreground bg-card has-focus-visible:outline-3 has-focus-visible:outline-ring">
+		<button type="button" class="w-20 shrink-0 touch-manipulation border-r-2 border-foreground bg-muted text-sm font-bold active:bg-secondary active:text-ink" onclick={() => bumpGrind(-1)}>− feiner</button>
+		<input id="{id}-grad" class="figures min-w-0 flex-1 bg-transparent text-center text-xl font-extrabold outline-none placeholder:text-base placeholder:font-medium" value={values.grind ?? ''} maxlength="40" autocomplete="off"
+			placeholder="z. B. 24" oninput={(e) => (values.grind = e.currentTarget.value || null)} />
+		<button type="button" class="w-20 shrink-0 touch-manipulation border-l-2 border-foreground bg-muted text-sm font-bold active:bg-secondary active:text-ink" onclick={() => bumpGrind(1)}>gröber +</button>
+	</div>
+</div>
+
+<GearPicker label="Mühle" placeholder="z. B. Comandante C40" items={grinders} bind:value={values.grinderId} bind:fresh={newGrinder} />
+
+<FieldGrid {fields} bind:params={values.params} />
+
+<GearPicker label={byYield ? 'Maschine' : 'Gerät'} placeholder={byYield ? 'z. B. Linea Micra' : 'z. B. V60 Keramik weiss'} items={brewers} bind:value={values.brewerId} bind:fresh={newBrewer} />

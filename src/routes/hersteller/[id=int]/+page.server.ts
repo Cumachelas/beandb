@@ -2,10 +2,10 @@ import { error, redirect } from '@sveltejs/kit';
 import { guard } from '#lib/server/action.ts';
 import { deleteRoaster, getRoaster, listProducts } from '#lib/server/repo.ts';
 
-export const load = ({ params }) => {
+export const load = ({ params, locals }) => {
 	const roaster = getRoaster(params.id);
 	if (!roaster) error(404, 'Hersteller nicht gefunden');
-	return { roaster, products: listProducts().filter((p) => p.roasterId === roaster.id) };
+	return { roaster, products: listProducts(locals.user!.id).filter((p) => p.roasterId === roaster.id) };
 };
 
 export const actions = {

@@ -1,3 +1,5 @@
+import { TASTE, type TasteScores } from '../advice.ts';
+import type { Origin } from '../coffee.ts';
 import { emptyValues, METHODS, type BrewValues, type MethodId, type Step } from '../methods.ts';
 
 /** Fehler, dessen Text direkt im Formular angezeigt wird */
@@ -45,14 +47,14 @@ export function isoDay(v: unknown, label: string): string | null {
 	return s;
 }
 
-export function website(v: unknown): string | null {
-	const s = text(v, 'Website', 300);
+export function website(v: unknown, label = 'Website'): string | null {
+	const s = text(v, label, 500);
 	if (!s) return null;
 	try {
 		const url = new URL(/^[a-z]+:\/\//i.test(s) ? s : `https://${s}`);
 		if (url.protocol === 'https:' || url.protocol === 'http:') return url.href;
 	} catch { /* unten */ }
-	throw new InputError('Die Website ist keine gültige Adresse.');
+	throw new InputError(`${label}: Das ist keine gültige Adresse.`);
 }
 
 export function photoList(v: unknown, max = 12): string[] {
@@ -72,6 +74,7 @@ export function brewValues(method: MethodId, raw: unknown): BrewValues {
 	out.yield = number(v.yield, 'Yield', 0.1, 5000);
 	const t = number(v.time, m.timeLabel, 0, MAX_TIME);
 	out.time = t == null ? null : Math.round(t);
+	out.brewerId = rowId(v.brewerId);
 	out.grinderId = rowId(v.grinderId);
 	out.grind = text(v.grind, 'Mahlgrad', 40);
 
@@ -82,7 +85,10 @@ export function brewValues(method: MethodId, raw: unknown): BrewValues {
 		if (f.type === 'number') out.params[f.key] = number(p, f.label, f.min, f.max)!;
 		else if (f.type === 'time') out.params[f.key] = Math.round(number(p, f.label, 0, MAX_TIME)!);
 		else if (f.type === 'bool') out.params[f.key] = p === true;
-		else if (typeof p === 'string' && f.options.includes(p)) out.params[f.key] = p;
+		else if (f.type === 'text') {
+			const s = text(p, f.label, 60);
+			if (s) out.params[f.key] = s;
+		} else if (typeof p === 'string' && f.options.includes(p)) out.params[f.key] = p;
 	}
 
 	if (m.steps && Array.isArray(v.steps)) {
@@ -98,6 +104,52 @@ export function brewValues(method: MethodId, raw: unknown): BrewValues {
 			if (note) step.note = note;
 			return step;
 		}).sort((a, b) => a.at - b.at);
+	}
+	return out;
+}
+
+export function oneOf<T extends string>(v: unknown, options: readonly T[]): T | null {
+	return typeof v === 'string' && (options as readonly string[]).includes(v) ? (v as T) : null;
+}
+
+/** Ganze Zahl im Bereich, sonst null */
+export function scale(v: unknown, min: number, max: number): number | null {
+	return typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max ? v : null;
+}
+
+/** Liste kurzer Begriffe ohne Doppelte */
+export function tags(v: unknown, label: string, max = 20): string[] {
+	const out = new Map<string, string>();
+	for (const x of Array.isArray(v) ? v : []) {
+		const s = text(x, label, 60);
+		if (s && !out.has(s.toLowerCase())) out.set(s.toLowerCase(), s);
+	}
+	if (out.size > max) throw new InputError(`${label}: höchstens ${max} Einträge.`);
+	return [...out.values()];
+}
+
+export function originList(v: unknown): Origin[] {
+	const list = (Array.isArray(v) ? v : []).filter(isObj).map((o) => {
+		const origin: Origin = {};
+		for (const [key, label] of [['country', 'Land'], ['region', 'Region'], ['farm', 'Farm'], ['altitude', 'Höhe'], ['process', 'Aufbereitung'], ['harvest', 'Ernte']] as const) {
+			const s = text(o[key], label, 120);
+			if (s) origin[key] = s;
+		}
+		const varieties = tags(o.varieties, 'Varietäten', 12);
+		if (varieties.length) origin.varieties = varieties;
+		const percent = number(o.percent, 'Anteil', 0, 100);
+		if (percent) origin.percent = percent;
+		return origin;
+	}).filter((o) => Object.keys(o).length);
+	if (list.length > 10) throw new InputError('Höchstens 10 Herkünfte.');
+	return list;
+}
+
+export function tasteScores(v: unknown): TasteScores {
+	const out: TasteScores = {};
+	if (isObj(v)) for (const { key } of TASTE) {
+		const n = scale(v[key], 1, 5);
+		if (n) out[key] = n;
 	}
 	return out;
 }

@@ -1,17 +1,18 @@
 <script lang="ts">
 	import { num, ratioText, time } from '#lib/format.ts';
-	import { METHODS, ratio } from '#lib/methods.ts';
-	import type { RecipeItem } from '#lib/server/repo.ts';
-	import MethodIcon from './MethodIcon.svelte';
+	import { ratio, type BrewValues, type MethodId } from '#lib/methods.ts';
+	import MethodBadge from './MethodBadge.svelte';
 
-	let { recipe: r }: { recipe: RecipeItem } = $props();
-	const facts = $derived([r.dose ? `${num(r.dose)} g` : '', ratioText(ratio(r.method, r)), time(r.time), r.product ?? ''].filter(Boolean).join('  ·  '));
+	interface Item extends Pick<BrewValues, 'dose' | 'yield' | 'time' | 'params'> { name: string; method: MethodId }
+	let { recipe, href, sub }: { recipe: Item; href: string; sub?: string | null } = $props();
+	const facts = $derived([recipe.dose ? `${num(recipe.dose)} g` : '', ratioText(ratio(recipe.method, recipe)), time(recipe.time)].filter(Boolean));
 </script>
 
-<a href="/rezepte/{r.id}" class="flex gap-3 p-3">
-	<span class="mt-0.5 text-leaf"><MethodIcon method={r.method} /></span>
-	<span class="min-w-0">
-		<span class="block truncate font-semibold">{r.name}</span>
-		<span class="figures block truncate text-muted">{facts || METHODS[r.method].name}</span>
+<a {href} class="flex items-center gap-3 p-3 active:bg-muted">
+	<MethodBadge method={recipe.method} size={42} />
+	<span class="min-w-0 flex-1">
+		<span class="block truncate font-extrabold">{recipe.name}</span>
+		<span class="figures block font-medium">{facts.join('  ·  ') || 'Ohne Werte'}</span>
+		{#if sub}<span class="block truncate text-sm text-muted-foreground">{sub}</span>{/if}
 	</span>
 </a>

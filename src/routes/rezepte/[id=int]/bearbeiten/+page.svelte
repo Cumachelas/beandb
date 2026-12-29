@@ -8,4 +8,4 @@
 </script>
 
 <Header title="Rezept bearbeiten" back="/rezepte/{r.id}" sub={METHODS[r.method].name} />
-<RecipeForm method={r.method} initial={{ name: r.name, productId: r.productId, notes: r.notes, values: data.values }} products={data.products} grinders={data.grinders} />
+<RecipeForm method={r.method} initial={{ name: r.name, productId: r.productId, source: r.source, notes: r.notes, values: data.values }} products={data.products} grinders={data.grinders} brewers={data.brewers} />

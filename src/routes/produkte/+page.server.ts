@@ -1,3 +1,3 @@
 import { listProducts } from '#lib/server/repo.ts';
 
-export const load = () => ({ products: listProducts() });
+export const load = ({ locals }) => ({ products: listProducts(locals.user!.id) });

@@ -41,7 +41,9 @@ if (cmd === 'liste') {
 	fail('Befehle: add <name> | passwort <name> | liste | entfernen <name>');
 } else if (cmd === 'add') {
 	if (find()) fail(`„${name}“ gibt es schon.`);
-	db.prepare('INSERT INTO users (name, passwordHash, createdAt) VALUES (?, ?, ?)').run(name, await newPassword(), Date.now());
+	const hash = await newPassword();
+	// Der erste Nutzer verwaltet die anderen in der App
+	db.prepare('INSERT INTO users (name, passwordHash, createdAt, isAdmin) SELECT ?, ?, ?, NOT EXISTS (SELECT 1 FROM users)').run(name, hash, Date.now());
 	console.log(`Nutzer „${name}“ angelegt.`);
 } else {
 	const user = find();
@@ -54,7 +56,11 @@ if (cmd === 'liste') {
 		const { n } = /** @type {{ n: number }} */ (db.prepare('SELECT count(*) n FROM brews WHERE userId = ?').get(user.id));
 		const ok = await ask(`„${name}“ und ${n} Brühungen endgültig löschen? Zum Bestätigen Namen eingeben: `);
 		if (ok.trim().toLowerCase() !== name) fail('Abgebrochen.');
+		// Fotos an gemeinsamen Kaffees und Herstellern behalten
+		db.prepare('UPDATE photos SET userId = (SELECT min(id) FROM users WHERE id <> ?) WHERE userId = ? AND (productId IS NOT NULL OR roasterId IS NOT NULL) AND EXISTS (SELECT 1 FROM users WHERE id <> ?)').run(user.id, user.id, user.id);
 		db.prepare('DELETE FROM users WHERE id = ?').run(user.id);
+		// Ohne Verwalter könnte niemand mehr Nutzer anlegen
+		db.prepare('UPDATE users SET isAdmin = 1 WHERE id = (SELECT min(id) FROM users) AND NOT EXISTS (SELECT 1 FROM users WHERE isAdmin = 1)').run();
 		console.log('Gelöscht.');
 	}
 }

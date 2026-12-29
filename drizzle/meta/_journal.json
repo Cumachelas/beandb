@@ -8,6 +8,20 @@
       "when": 1798561093687,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1798585951394,
+      "tag": "0001_kaffeefelder",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798585953287,
+      "tag": "0002_alte_felder",
+      "breakpoints": true
     }
   ]
 }

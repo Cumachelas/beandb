@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { ago, num, ratioText, time } from '#lib/format.ts';
+	import { ago, clock, num, ratioText, time } from '#lib/format.ts';
 	import { METHODS, ratio } from '#lib/methods.ts';
 	import type { BrewItem } from '#lib/server/repo.ts';
-	import MethodIcon from './MethodIcon.svelte';
+	import MethodBadge from './MethodBadge.svelte';
 	import Stars from './Stars.svelte';
 
-	let { brew, showProduct = false }: { brew: BrewItem; showProduct?: boolean } = $props();
+	let { brew, showProduct = false, showBy = false, showTime = false }: { brew: BrewItem; showProduct?: boolean; showBy?: boolean; /** Uhrzeit statt Tag, wenn die Liste schon nach Tagen geordnet ist */ showTime?: boolean } = $props();
 	const out = $derived(METHODS[brew.method].ratioBy === 'yield' ? brew.yield : (brew.params.water as number | undefined));
 	const facts = $derived([
 		brew.dose && out ? `${num(brew.dose)} : ${num(out)} g` : brew.dose ? `${num(brew.dose)} g` : '',
@@ -14,17 +14,17 @@
 	].filter(Boolean));
 </script>
 
-<a href="/bruehungen/{brew.id}" class="flex gap-3 p-3">
-	<span class="mt-0.5 text-leaf"><MethodIcon method={brew.method} /></span>
+<a href="/bruehungen/{brew.id}" class="flex gap-3 p-3 active:bg-muted">
+	<MethodBadge method={brew.method} size={42} />
 	<span class="min-w-0 flex-1">
 		<span class="flex items-baseline justify-between gap-2">
-			<span class="truncate font-semibold">{showProduct ? brew.product : METHODS[brew.method].name}</span>
-			<span class="shrink-0 text-sm text-muted">{ago(brew.brewedAt)}</span>
+			<span class="truncate font-extrabold">{showProduct ? brew.product : METHODS[brew.method].name}</span>
+			<span class="shrink-0 text-sm text-muted-foreground">{showBy ? brew.by : showTime ? clock(brew.brewedAt) : ago(brew.brewedAt)}</span>
 		</span>
 		<span class="flex items-center justify-between gap-2">
-			<span class="figures">{facts.join('  ·  ') || 'Ohne Werte'}</span>
+			<span class="figures font-medium">{facts.join('  ·  ') || 'Ohne Werte'}</span>
 			{#if brew.rating}<Stars value={brew.rating} size={14} />{/if}
 		</span>
-		{#if brew.notes}<span class="block truncate text-sm text-muted">{brew.notes}</span>{/if}
+		{#if brew.notes}<span class="block truncate text-sm text-muted-foreground">{brew.notes}</span>{/if}
 	</span>
 </a>

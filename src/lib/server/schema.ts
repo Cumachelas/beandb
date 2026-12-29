@@ -1,5 +1,8 @@
-import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import type { TasteScores } from '../advice.ts';
+import type { Kind, Origin, RoastFor } from '../coffee.ts';
 import type { MethodId, Params, Step } from '../methods.ts';
+import type { Settings } from '../settings.ts';
 
 const id = () => integer().primaryKey({ autoIncrement: true });
 const createdAt = () => integer().notNull().$defaultFn(() => Date.now());
@@ -8,6 +11,9 @@ export const users = sqliteTable('users', {
 	id: id(),
 	name: text().notNull().unique(),
 	passwordHash: text().notNull(),
+	isAdmin: integer({ mode: 'boolean' }).notNull().default(false),
+	color: text(),
+	settings: text({ mode: 'json' }).$type<Partial<Settings>>(),
 	createdAt: createdAt()
 });
 
@@ -15,7 +21,11 @@ export const sessions = sqliteTable('sessions', {
 	/** SHA-256 des Cookie-Tokens */
 	id: text().primaryKey(),
 	userId: integer().notNull().references(() => users.id, { onDelete: 'cascade' }),
-	expiresAt: integer().notNull()
+	expiresAt: integer().notNull(),
+	createdAt: integer(),
+	lastSeen: integer(),
+	/** z. B. „Chrome auf Android“ */
+	device: text()
 });
 
 export const roasters = sqliteTable('roasters', {
@@ -31,18 +41,61 @@ export const products = sqliteTable('products', {
 	id: id(),
 	roasterId: integer().notNull().references(() => roasters.id, { onDelete: 'restrict' }),
 	name: text().notNull(),
-	origin: text(),
-	variety: text(),
-	process: text(),
-	roastLevel: text(),
-	aromas: text(),
+	/** ein Eintrag bei Single Origin, mehrere beim Blend */
+	origins: text({ mode: 'json' }).$type<Origin[]>().notNull().default([]),
+	kind: text().$type<Kind>(),
+	/** wofür geröstet wurde: Filter, Espresso oder beides */
+	roastFor: text().$type<RoastFor>(),
+	/** Röststufe 1 (hell) bis 5 (dunkel) */
+	roast: integer(),
+	flavors: text({ mode: 'json' }).$type<string[]>().notNull().default([]),
+	/** Anteil Arabica in %, der Rest ist Robusta */
+	arabica: integer(),
+	decaf: integer({ mode: 'boolean' }).notNull().default(false),
+	certs: text({ mode: 'json' }).$type<string[]>().notNull().default([]),
+	/** SCA-Punkte laut Hersteller */
+	score: real(),
+	url: text(),
 	notes: text(),
 	createdAt: createdAt()
 }, (t) => [index('products_roaster').on(t.roasterId)]);
 
+/** Eine gekaufte Packung. Freiwillig: Ohne sie fehlen nur Alter, Vorrat und Kosten. */
+export const bags = sqliteTable('bags', {
+	id: id(),
+	productId: integer().notNull().references(() => products.id, { onDelete: 'cascade' }),
+	roastDate: text(),
+	/** Inhalt in g */
+	weight: real(),
+	price: real(),
+	frozen: integer({ mode: 'boolean' }).notNull().default(false),
+	notes: text(),
+	finishedAt: integer(),
+	createdAt: createdAt()
+}, (t) => [index('bags_product').on(t.productId)]);
+
+/** Persönliche Merker */
+export const marks = sqliteTable('marks', {
+	userId: integer().notNull().references(() => users.id, { onDelete: 'cascade' }),
+	productId: integer().notNull().references(() => products.id, { onDelete: 'cascade' }),
+	kind: text().$type<'favorit' | 'wunsch'>().notNull()
+}, (t) => [primaryKey({ columns: [t.userId, t.productId, t.kind] })]);
+
 export const grinders = sqliteTable('grinders', {
 	id: id(),
 	name: text().notNull(),
+	/** Schrittweite der Knöpfe beim Mahlgrad */
+	step: real(),
+	notes: text(),
+	createdAt: createdAt()
+});
+
+/** Espressomaschinen, Dripper, Kannen */
+export const brewers = sqliteTable('brewers', {
+	id: id(),
+	name: text().notNull(),
+	method: text().$type<MethodId>().notNull(),
+	notes: text(),
 	createdAt: createdAt()
 });
 
@@ -52,6 +105,7 @@ const values = () => ({
 	dose: real(),
 	yield: real(),
 	time: integer(),
+	brewerId: integer().references(() => brewers.id, { onDelete: 'set null' }),
 	grinderId: integer().references(() => grinders.id, { onDelete: 'restrict' }),
 	grind: text(),
 	params: text({ mode: 'json' }).$type<Params>().notNull(),
@@ -63,6 +117,9 @@ export const recipes = sqliteTable('recipes', {
 	id: id(),
 	name: text().notNull(),
 	productId: integer().references(() => products.id, { onDelete: 'set null' }),
+	userId: integer().references(() => users.id, { onDelete: 'set null' }),
+	/** Urheber oder Link, wenn das Rezept nicht von uns ist */
+	source: text(),
 	...values(),
 	createdAt: createdAt()
 });
@@ -73,14 +130,21 @@ export const brews = sqliteTable('brews', {
 	productId: integer().notNull().references(() => products.id, { onDelete: 'restrict' }),
 	recipeId: integer().references(() => recipes.id, { onDelete: 'set null' }),
 	...values(),
-	roastDate: text(),
+	bagId: integer().references(() => bags.id, { onDelete: 'set null' }),
 	rating: integer(),
+	/** −2 sauer bis 2 bitter */
+	balance: integer(),
+	/** −2 wässrig bis 2 zu stark */
+	strength: integer(),
+	taste: text({ mode: 'json' }).$type<TasteScores>().notNull().default({}),
+	flavors: text({ mode: 'json' }).$type<string[]>().notNull().default([]),
 	brewedAt: integer().notNull(),
 	/** vom Client erzeugt: verhindert Doppeleinträge bei erneutem Senden */
 	clientKey: text()
 }, (t) => [
 	index('brews_user_time').on(t.userId, t.brewedAt),
 	index('brews_product').on(t.productId),
+	index('brews_bag').on(t.bagId),
 	uniqueIndex('brews_client_key').on(t.userId, t.clientKey)
 ]);
 

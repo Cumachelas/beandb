@@ -5,5 +5,5 @@
 	let { data } = $props();
 </script>
 
-<Header title="Produkt bearbeiten" back="/produkte/{data.product.id}" />
-<ProductForm initial={data.product} roasters={data.roasters} />
+<Header title="Kaffee bearbeiten" back="/produkte/{data.product.id}" />
+<ProductForm product={data.product} roasters={data.roasters} />

@@ -61,23 +61,23 @@
 
 {#snippet button(dir: 1 | -1)}
 	<button type="button" aria-label="{label} {dir > 0 ? 'erhöhen' : 'verringern'}"
-		class="grid shrink-0 touch-manipulation place-items-center self-stretch text-leaf select-none active:bg-sunk w-11"
+		class="grid w-11 shrink-0 max-[350px]:w-9 touch-manipulation place-items-center self-stretch border-foreground bg-muted select-none active:bg-secondary active:text-secondary-foreground {dir > 0 ? 'border-l-2' : 'border-r-2'}"
 		onpointerdown={() => press(dir)} onpointerup={release} onpointerleave={release} onpointercancel={release}
 		oncontextmenu={(e) => e.preventDefault()} onclick={() => click(dir)}>
-		{#if dir > 0}<Plus size={22} strokeWidth={2.5} />{:else}<Minus size={22} strokeWidth={2.5} />{/if}
+		{#if dir > 0}<Plus size={20} strokeWidth={3} />{:else}<Minus size={20} strokeWidth={3} />{/if}
 	</button>
 {/snippet}
 
 <div>
 	<label class="label" for={id}>{label}{big && unit ? ` (${unit})` : ''}</label>
-	<div class="flex items-center overflow-hidden rounded-xl border bg-surface {big ? 'h-16' : 'h-13'} {invalid ? 'border-cherry' : 'border-line'}">
+	<div class="flex items-center overflow-hidden rounded-brutalist border-2 bg-card has-focus-visible:outline-3 has-focus-visible:outline-ring {big ? 'h-16' : 'h-13'} {invalid ? 'border-destructive' : 'border-foreground'}">
 		{@render button(-1)}
 		<div class="flex min-w-0 flex-1 items-baseline justify-center gap-1">
 			<input {id} type="text" inputmode={kind === 'time' ? 'text' : 'decimal'} autocomplete="off" enterkeyhint="next"
 				value={typing ?? show(value)} placeholder={show(start)} aria-invalid={invalid}
-				class="figures field-sizing-content max-w-full min-w-6 bg-transparent text-center font-semibold outline-none {big ? 'text-[1.75rem]' : 'text-xl'}"
+				class="figures field-sizing-content min-w-6 shrink bg-transparent text-center font-extrabold outline-none placeholder:font-medium placeholder:opacity-45 {big ? 'text-[1.75rem]' : 'text-xl'}"
 				oninput={input} onfocus={(e) => e.currentTarget.select()} onblur={() => (typing = null)} />
-			{#if unit && !big}<span class="text-sm text-muted">{unit}</span>{/if}
+			{#if unit && !big}<span class="shrink-0 text-sm text-muted-foreground max-[350px]:text-xs">{unit}</span>{/if}
 		</div>
 		{@render button(1)}
 	</div>

@@ -25,13 +25,16 @@ export const init: ServerInit = () => {
 const PUBLIC = new Set(['/login', '/healthz']);
 
 export const handle: Handle = async ({ event, resolve }) => {
-	event.locals.user = readSession(event.cookies, event.url);
+	event.locals.user = readSession(event.cookies, event.url, event.request.headers.get('user-agent'));
 	if (!event.locals.user && !PUBLIC.has(event.url.pathname)) {
 		if (event.url.pathname.startsWith('/api/')) return new Response('Nicht angemeldet', { status: 401 });
 		const back = event.request.method === 'GET' ? event.url.pathname + event.url.search : '/';
 		redirect(303, back === '/' ? '/login' : `/login?weiter=${encodeURIComponent(back)}`);
 	}
-	const response = await resolve(event);
+	const theme = event.locals.user?.settings.theme ?? 'dark';
+	const response = await resolve(event, {
+		transformPageChunk: ({ html }) => html.replace('%beandb.theme%', theme).replace('%beandb.dark%', theme === 'light' ? '' : 'dark')
+	});
 	response.headers.set('x-content-type-options', 'nosniff');
 	response.headers.set('x-frame-options', 'DENY');
 	response.headers.set('referrer-policy', 'same-origin');

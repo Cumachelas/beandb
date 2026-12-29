@@ -4,8 +4,6 @@
 	let { value, size = 16 }: { value: number; size?: number } = $props();
 </script>
 
-<span class="inline-flex text-cherry" role="img" aria-label="{value} von 5 Sternen">
-	{#each { length: 5 } as _, i (i)}
-		<Star {size} fill={i < value ? 'currentColor' : 'none'} class={i < value ? '' : 'opacity-35'} />
-	{/each}
+<span class="inline-flex shrink-0 text-cherry" role="img" aria-label="{value} von 5 Sternen">
+	{#each [1, 2, 3, 4, 5] as n (n)}<Star {size} strokeWidth={2.25} fill={n <= Math.round(value) ? 'currentColor' : 'none'} />{/each}
 </span>

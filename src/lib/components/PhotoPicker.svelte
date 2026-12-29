@@ -50,26 +50,26 @@
 		<ul class="flex gap-2 overflow-x-auto">
 			{#each ids as id (id)}
 				<li class="relative shrink-0">
-					<img src="/fotos/{id}?klein" alt="" class="size-28 rounded-xl bg-sunk object-cover" />
+					<img src="/fotos/{id}?klein" alt="" class="size-28 rounded-brutalist border-2 border-foreground bg-muted object-cover" />
 					<button type="button" aria-label="Foto entfernen" class="absolute top-0 right-0 grid size-11 place-items-center" onclick={() => (ids = ids.filter((x) => x !== id))}>
-						<span class="grid size-7 place-items-center rounded-full bg-black/65 text-white"><X size={16} strokeWidth={2.5} /></span>
+						<span class="grid size-7 place-items-center rounded-full border-2 border-ink bg-white text-ink"><X size={16} strokeWidth={2.5} /></span>
 					</button>
 				</li>
 			{/each}
-			{#if uploading}<li class="grid size-28 shrink-0 animate-pulse place-items-center rounded-xl bg-sunk text-sm text-muted">Lädt …</li>{/if}
+			{#if uploading}<li class="grid size-28 shrink-0 animate-pulse place-items-center rounded-brutalist bg-muted text-sm text-muted-foreground">Lädt …</li>{/if}
 		</ul>
 	{/if}
 	{#if ids.length < max || max === 1}
 		<div class="flex gap-2">
-			<label class="btn flex-1 has-focus-visible:outline-2">
-				<Camera size={20} /> Foto machen
+			<label class="chip min-h-12 flex-1 has-focus-visible:outline-3">
+				<Camera size={20} /> Kamera
 				<input type="file" accept="image/*" capture="environment" class="sr-only" onchange={add} />
 			</label>
-			<label class="btn has-focus-visible:outline-2">
+			<label class="chip min-h-12 flex-1 has-focus-visible:outline-3">
 				<Images size={20} /> Galerie
 				<input type="file" accept="image/*" multiple={max > 1} class="sr-only" onchange={add} />
 			</label>
 		</div>
 	{/if}
-	{#if error}<p role="alert" class="text-cherry">{error}</p>{/if}
+	{#if error}<p role="alert" class="font-semibold text-cherry">{error}</p>{/if}
 </div>

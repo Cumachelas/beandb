@@ -2,7 +2,7 @@
 
 Private Webapp für Kaffees, Rezepte und Brühungen. Gebaut fürs Handy, läuft als systemd-Dienst in einem LXC.
 
-SvelteKit, SQLite (Drizzle), Tailwind. Fotos liegen als Dateien neben der Datenbank.
+SvelteKit, SQLite (Drizzle), Tailwind, Bedienelemente von [NeoBr UI](https://www.npmjs.com/package/@neobr/svelte). Fotos liegen als Dateien neben der Datenbank.
 
 | Im Container | Inhalt |
 |---|---|
@@ -25,7 +25,8 @@ apt install -y nodejs
 ```
 
 Adresse der App (`ORIGIN`) in `deploy/beandb.service` eintragen, dann weiter wie bei „Update“.
-Danach im Container den ersten Nutzer anlegen: `beandb user add deinname`
+Danach die App öffnen und dein Konto anlegen. Der erste Nutzer verwaltet die anderen. Mach das gleich nach der Installation:
+Bis dahin kann das jeder, der die Seite erreicht.
 
 ## Update
 
@@ -55,7 +56,8 @@ rm -rf /opt/beandb && mv /opt/beandb.alt /opt/beandb
 systemctl start beandb
 ```
 
-Hat das Update die Datenbank verändert, zusätzlich das Backup zurückspielen.
+Hat das Update die Datenbank verändert, zusätzlich das Backup zurückspielen. Das gilt für den Sprung von Version 1 auf 2:
+Die Felder Herkunft, Aromen, Röstgrad und Röstdatum werden umgezogen, Version 1 kann die neue Datenbank nicht lesen.
 
 ## HTTPS über den Edge-Node
 
@@ -85,9 +87,11 @@ Adresse in Chrome öffnen, Menü, „App installieren“.
 
 ## Nutzer
 
-Es gibt keine Registrierung. Hersteller, Produkte, Rezepte und Mühlen sind gemeinsam, Brühungen und Bewertungen persönlich.
+Es gibt keine Registrierung. Wer verwalten darf, legt Nutzer unter „Mehr“ → „Nutzer verwalten“ an.
+Hersteller, Kaffees, Packungen, Rezepte und Geräte sind gemeinsam. Brühungen, Bewertungen, Favoriten und Wunschliste sind persönlich.
+Brühungen sehen andere nur, wenn man sie unter „Einstellungen“ teilt.
 
-Im Container, als root:
+Alles geht auch im Container, als root (nützlich, wenn niemand mehr reinkommt):
 
 ```sh
 beandb user add name
@@ -132,5 +136,7 @@ npm run dev
 npm test && npm run check
 ```
 
-Neue Zubereitungsart: Eintrag in `src/lib/methods.ts`, eine Migration ist nicht nötig.
+Neue Zubereitungsart: Eintrag in `src/lib/methods.ts` und eine Farbe `--m-…` in `src/app.css`, eine Migration ist nicht nötig.
+Vorschläge für Länder, Varietäten, Aufbereitungen und Aromen stehen in `src/lib/coffee.ts`, die mitgelieferten Rezepte in `src/lib/classics.ts`.
+Farben für hell und dunkel stehen als Variablen oben in `src/app.css`.
 Schemaänderung: `src/lib/server/schema.ts` anpassen, dann `npm run db:generate`.

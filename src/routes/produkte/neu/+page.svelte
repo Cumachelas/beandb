@@ -5,5 +5,5 @@
 	let { data } = $props();
 </script>
 
-<Header title="Neues Produkt" back={data.thenBrew ? '/bruehen' : '/produkte'} />
-<ProductForm initial={{ roaster: data.roaster }} roasters={data.roasters} label={data.thenBrew ? 'Speichern und brühen' : 'Speichern'} />
+<Header title="Neuer Kaffee" back="/produkte" />
+<ProductForm roasters={data.roasters} roaster={data.roaster} label={data.thenBrew ? 'Speichern und brühen' : 'Kaffee speichern'} />

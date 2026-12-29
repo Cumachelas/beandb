@@ -1,32 +1,34 @@
 import { redirect } from '@sveltejs/kit';
 import { emptyValues, isMethod } from '#lib/methods.ts';
 import { guard } from '#lib/server/action.ts';
-import { getBrew, listGrinders, listProducts, pickValues, saveRecipe } from '#lib/server/repo.ts';
+import { getOwnBrew, listBrewers, listGrinders, pickValues, productOptions, saveRecipe } from '#lib/server/repo.ts';
 import { InputError, parsePayload } from '#lib/server/validate.ts';
 
 export const load = ({ url, locals }) => {
 	const brewId = Number(url.searchParams.get('bruehung'));
-	const brew = brewId ? getBrew(brewId, locals.user!.id) : undefined;
+	const brew = brewId ? getOwnBrew(brewId, locals.user!.id) : undefined;
 	const method = brew?.method ?? url.searchParams.get('methode');
 	if (!isMethod(method)) return { method: null };
+	const values = brew ? pickValues(brew) : emptyValues();
+	// Messung und Getränk gehören zur Brühung, nicht zum Rezept
+	delete values.params.tds;
 	return {
 		method,
-		initial: brew
-			? { name: '', productId: brew.productId as number | null, notes: null, values: pickValues(brew) }
-			: { name: '', productId: null, notes: null, values: emptyValues() },
+		initial: { name: '', productId: brew ? (brew.productId as number | null) : null, source: null, notes: null, values },
 		back: brew ? `/bruehungen/${brew.id}` : '/rezepte/neu',
-		products: listProducts(),
-		grinders: listGrinders()
+		products: productOptions(),
+		grinders: listGrinders(),
+		brewers: listBrewers(method)
 	};
 };
 
 export const actions = {
-	default: async ({ request }) => {
+	default: async ({ request, locals }) => {
 		const form = await request.formData();
 		const r = await guard(() => {
 			const p = parsePayload(form);
 			if (!isMethod(p.method)) throw new InputError('Die Methode fehlt.');
-			return saveRecipe(p.method, p);
+			return saveRecipe(locals.user!.id, p.method, p);
 		});
 		if (!r.ok) return r.failure;
 		redirect(303, `/rezepte/${r.value}`);

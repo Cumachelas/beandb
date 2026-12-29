@@ -6,4 +6,4 @@
 </script>
 
 <Header title="Hersteller bearbeiten" back="/hersteller/{data.roaster.id}" />
-<RoasterForm initial={data.roaster} />
+<RoasterForm roaster={data.roaster} />
