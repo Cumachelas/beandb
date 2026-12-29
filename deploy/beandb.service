@@ -1,0 +1,21 @@
+[Unit]
+Description=beandb
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=beandb
+WorkingDirectory=/opt/beandb
+Environment=NODE_ENV=production
+# Genau die Adresse, unter der du beandb im Browser öffnest, ohne / am Ende
+Environment=ORIGIN=https://beandb.skabarin.com
+Environment=PORT=3000
+Environment=TZ=Europe/Zurich
+Environment=BODY_SIZE_LIMIT=25M
+Environment=DATA_DIR=/var/lib/beandb/data
+Environment=BACKUP_DIR=/var/lib/beandb/backups
+ExecStart=/usr/bin/node build
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

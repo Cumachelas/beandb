@@ -1,0 +1,17 @@
+#!/bin/sh
+# Verwaltung im Container, als root: beandb user <befehl> [name] | beandb backup
+case "$1" in
+	user | backup) ;;
+	*)
+		echo "Aufruf: beandb user add|passwort|liste|entfernen [name]" >&2
+		echo "        beandb backup" >&2
+		exit 1
+		;;
+esac
+script=$1
+shift
+cd /opt/beandb || exit 1
+# Als Dienstbenutzer, sonst gehören neue Dateien root und die App kann sie nicht schreiben
+exec runuser -u beandb -- env TZ=Europe/Zurich \
+	DATA_DIR=/var/lib/beandb/data BACKUP_DIR=/var/lib/beandb/backups \
+	node "scripts/$script.js" "$@"
