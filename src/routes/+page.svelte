@@ -15,6 +15,7 @@
 	import ActionForm from '#lib/components/ActionForm.svelte';
 	import Btn from '#lib/components/Btn.svelte';
 	import Drawer from '#lib/components/Drawer.svelte';
+	import InstallCard from '#lib/components/InstallCard.svelte';
 	import MethodBadge from '#lib/components/MethodBadge.svelte';
 	import ProductCard from '#lib/components/ProductCard.svelte';
 	import { num, time } from '#lib/format.ts';
@@ -80,6 +81,7 @@
 				{/each}
 			</ol>
 		</section>
+		<InstallCard />
 	{/if}
 
 	{#if data.open.length}

@@ -14,6 +14,7 @@ export const users = sqliteTable('users', {
 	passwordHash: text().notNull(),
 	isAdmin: integer({ mode: 'boolean' }).notNull().default(false),
 	color: text(),
+	/** leer heisst: Die Einrichtung steht noch aus */
 	settings: text({ mode: 'json' }).$type<Partial<Settings>>(),
 	createdAt: createdAt()
 });

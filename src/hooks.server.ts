@@ -1,5 +1,6 @@
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { redirect } from '@sveltejs/kit';
+import { hasUsers } from '#lib/server/accounts.ts';
 import { readSession } from '#lib/server/auth.ts';
 import { nightly } from '#lib/server/backup.ts';
 import { sqlite } from '#lib/server/db.ts';
@@ -15,16 +16,20 @@ export const init: ServerInit = () => {
 	});
 };
 
-const PUBLIC = new Set(['/login', '/healthz']);
+const PUBLIC = new Set(['/login', '/einrichten', '/healthz']);
 
 export const handle: Handle = async ({ event, resolve }) => {
-	event.locals.user = readSession(event.cookies, event.url, event.request.headers.get('user-agent'));
-	if (!event.locals.user && !PUBLIC.has(event.url.pathname)) {
+	const user = readSession(event.cookies, event.url, event.request.headers.get('user-agent'));
+	event.locals.user = user;
+	if (!user && !PUBLIC.has(event.url.pathname)) {
 		if (event.url.pathname.startsWith('/api/')) return new Response('Nicht angemeldet', { status: 401 });
+		if (!hasUsers()) redirect(303, '/einrichten');
 		const back = event.request.method === 'GET' ? event.url.pathname + event.url.search : '/';
 		redirect(303, back === '/' ? '/login' : `/login?weiter=${encodeURIComponent(back)}`);
 	}
-	const theme = event.locals.user?.settings.theme ?? 'dark';
+	// Beim ersten Anmelden kommt zuerst die Einrichtung
+	if (user?.isNew && event.request.method === 'GET' && !PUBLIC.has(event.url.pathname)) redirect(303, '/einrichten');
+	const theme = user?.settings.theme ?? 'dark';
 	const response = await resolve(event, {
 		transformPageChunk: ({ html }) => html.replace('%beandb.theme%', theme).replace('%beandb.dark%', theme === 'light' ? '' : 'dark')
 	});

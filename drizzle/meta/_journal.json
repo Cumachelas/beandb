@@ -57,6 +57,13 @@
       "when": 1798634640363,
       "tag": "0007_tassen",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798642167890,
+      "tag": "0008_einrichtung",
+      "breakpoints": true
     }
   ]
 }

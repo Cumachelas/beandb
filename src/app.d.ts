@@ -9,7 +9,8 @@ declare global {
 	}
 	namespace App {
 		interface Locals {
-			user: { id: number; name: string; isAdmin: boolean; color: string | null; settings: Settings } | null;
+			/** `isNew`: Die Einrichtung steht noch aus */
+			user: { id: number; name: string; isAdmin: boolean; color: string | null; settings: Settings; isNew: boolean } | null;
 		}
 	}
 }

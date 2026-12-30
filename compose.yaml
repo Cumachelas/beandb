@@ -1,0 +1,18 @@
+# Adresse und Port stehen in .env, Vorlage ist .env.example
+services:
+  beandb:
+    build: .
+    init: true
+    restart: unless-stopped
+    ports:
+      - '${PORT:-3000}:3000'
+    environment:
+      ORIGIN: ${ORIGIN:-http://localhost:3000}
+      TZ: ${TZ:-Europe/Zurich}
+      PHOTO_LIMIT_MB: ${PHOTO_LIMIT_MB:-2000}
+    volumes:
+      - beandb:/var/lib/beandb
+
+volumes:
+  beandb:
+    name: beandb

@@ -33,7 +33,7 @@
 		{#if b.list.length}
 			<ul class="panel rows">{#each b.list as x (x.name)}<li class="flex items-baseline justify-between gap-3 px-4 py-2.5"><span class="min-w-0"><span class="block font-bold">{dateTime(x.at)}</span><span class="block text-sm break-all text-muted-foreground">{x.name}</span></span><span class="shrink-0 text-right text-sm"><span class="block">{kind(x.name)}</span><span class="figures text-muted-foreground">{size(x.size)}</span></span></li>{/each}</ul>
 		{/if}
-		<p class="hint">Die Backups liegen im selben Container. Nimm ihn zusätzlich in den Backup-Job von Proxmox auf. Zurückspielen geht im Container mit <code class="font-bold">beandb restore</code>.</p>
+		<p class="hint">Die Backups liegen auf demselben Server. Kopiere sie zusätzlich an einen anderen Ort. Wie du eines zurückspielst, steht in der Anleitung unter „Betrieb“.</p>
 	</section>
 	<section class="grid gap-3">
 		<h2>Speicher</h2>
@@ -41,11 +41,11 @@
 			<div class="flex items-baseline justify-between gap-3"><span class="font-extrabold">Fotos</span><span class="figures font-bold">{size(s.photos)} von {size(s.limit)}</span></div>
 			<div class="h-4 overflow-hidden rounded-full border-2 border-foreground" role="meter" aria-label="Belegter Fotospeicher" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}><div class="h-full {share >= 0.9 ? 'bg-primary' : 'bg-foreground'}" style="width: max(2px, {share * 100}%)"></div></div>
 			<dl class="grid gap-1.5">{#each [['Datenbank', size(data.dbSize)], ['Backups', size(s.backups)], ['Frei auf der Platte', s.free == null ? '–' : size(s.free)]] as [label, value] (label)}<div class="flex justify-between gap-4"><dt class="text-muted-foreground">{label}</dt><dd class="figures font-bold">{value}</dd></div>{/each}</dl>
-			{#if tight}<p class="font-semibold text-cherry">Der Platz wird knapp. Räum auf, lösche alte Fotos oder vergrössere die Platte des Containers.</p>{/if}
+			{#if tight}<p class="font-semibold text-cherry">Der Platz wird knapp. Räum auf, lösche alte Fotos oder vergrössere den Speicher des Servers.</p>{/if}
 		</div>
 		<ActionForm action="?/aufraeumen">{#snippet children(busy)}<Btn type="submit" disabled={busy}>{busy ? 'Räumt auf …' : 'Aufräumen'}</Btn>{/snippet}</ActionForm>
 		{#if form && 'removed' in form}<p role="status" class="font-semibold text-leaf">{form.removed ? `${form.removed} überflüssige Bilddateien gelöscht.` : 'Schon sauber, nichts zu löschen.'}</p>{/if}
-		<p class="hint">Entfernt Bilder, die zu keinem Eintrag und keinem Backup mehr gehören. Das passiert auch jede Nacht. Die Grenze für Fotos steht als <code class="font-bold">PHOTO_LIMIT_MB</code> im Dienst.</p>
+		<p class="hint">Entfernt Bilder, die zu keinem Eintrag und keinem Backup mehr gehören. Das passiert auch jede Nacht. Die Grenze für Fotos steht als <code class="font-bold">PHOTO_LIMIT_MB</code> in der Konfiguration.</p>
 	</section>
 	<section><h2 class="mb-3">Zustand</h2><dl class="panel rows">{#each rows as [label, value] (label)}<div class="flex justify-between gap-4 px-4 py-2.5"><dt class="text-muted-foreground">{label}</dt><dd class="figures text-right font-bold">{value}</dd></div>{/each}</dl></section>
 </div>

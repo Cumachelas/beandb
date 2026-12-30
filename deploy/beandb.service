@@ -9,17 +9,15 @@ StartLimitIntervalSec=0
 User=beandb
 WorkingDirectory=/opt/beandb
 Environment=NODE_ENV=production
-# Genau die Adresse, unter der du beandb im Browser öffnest, ohne / am Ende
-Environment=ORIGIN=https://beandb.skabarin.com
 Environment=PORT=3000
-Environment=TZ=Europe/Zurich
 Environment=BODY_SIZE_LIMIT=20M
-# Höchstens so viel Platz für Fotos. Im Backup liegen sie nochmal.
-Environment=PHOTO_LIMIT_MB=2000
 Environment=SHUTDOWN_TIMEOUT=10
 Environment=DATA_DIR=/var/lib/beandb/data
 Environment=BACKUP_DIR=/var/lib/beandb/backups
-ExecStart=/usr/bin/node build
+# Adresse, Port, Zeitzone und Fotospeicher. Updates lassen die Datei in Ruhe.
+EnvironmentFile=/etc/beandb.env
+# install.sh setzt hier den Pfad zu Node ein
+ExecStart=@NODE@ build
 Restart=on-failure
 RestartSec=3
 TimeoutStopSec=20

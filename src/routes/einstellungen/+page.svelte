@@ -1,8 +1,5 @@
 <script lang="ts">
 	import { Switch } from '@neobr/svelte/switch';
-	import Monitor from '@lucide/svelte/icons/monitor';
-	import Moon from '@lucide/svelte/icons/moon';
-	import Sun from '@lucide/svelte/icons/sun';
 	import { untrack } from 'svelte';
 	import { deserialize } from '$app/forms';
 	import { refreshAll } from '$app/navigation';
@@ -11,13 +8,13 @@
 	import Header from '#lib/components/Header.svelte';
 	import InstallCard from '#lib/components/InstallCard.svelte';
 	import MethodBadge from '#lib/components/MethodBadge.svelte';
+	import ThemePicker from '#lib/components/ThemePicker.svelte';
 	import { METHOD_LIST, type MethodId } from '#lib/methods.ts';
 	import { notify } from '#lib/notify.svelte.ts';
 	import type { Settings } from '#lib/settings.ts';
 
 	let { data } = $props();
 	let s = $state<Settings>(untrack(() => JSON.parse(JSON.stringify(data.user!.settings))));
-	const themes = [{ id: 'dark', name: 'Dunkel', icon: Moon }, { id: 'light', name: 'Hell', icon: Sun }, { id: 'system', name: 'System', icon: Monitor }] as const;
 
 	/** Jede Änderung gilt sofort. Klappt das Speichern nicht, springt sie zurück. */
 	async function change(patch: Partial<Settings>) {
@@ -50,7 +47,7 @@
 <Header title="Einstellungen" />
 <div class="grid gap-9">
 	<section><h2 class="mb-3">Aussehen</h2>
-		<div class="grid grid-cols-3 gap-2" role="group" aria-label="Aussehen">{#each themes as t (t.id)}<button type="button" class="chip min-h-20 flex-col gap-1.5" aria-pressed={s.theme === t.id} onclick={() => change({ theme: t.id })}><t.icon size={24} strokeWidth={2.5} />{t.name}</button>{/each}</div></section>
+		<ThemePicker value={s.theme} onpick={(theme) => change({ theme })} /></section>
 	<section><h2 class="mb-1">Zubereitungsarten</h2><p class="hint mb-3">Diese stehen beim Brühen zur Wahl.</p>
 		<ul class="panel rows">{#each METHOD_LIST as m (m.id)}<li class="flex items-center gap-3 p-3"><MethodBadge method={m.id} size={42} /><span class="flex-1 font-bold" id="m-{m.id}">{m.name}</span><Switch bind:checked={() => s.methods.includes(m.id), () => toggle(m.id)} aria-labelledby="m-{m.id}" variant="success" class="h-8 w-14 [&>span]:size-5 data-[state=checked]:[&>span]:translate-x-7 data-[state=checked]:[&>span]:bg-ink" /></li>{/each}</ul></section>
 	<section><h2 class="mb-3">Verhalten</h2>

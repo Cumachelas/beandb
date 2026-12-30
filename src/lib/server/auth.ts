@@ -50,7 +50,7 @@ export function readSession(cookies: Cookies, url: URL, userAgent: string | null
 	if (now - (row.lastSeen ?? 0) > 3_600_000) {
 		db.update(sessions).set({ lastSeen: now, device: row.device ?? deviceName(userAgent) }).where(eq(sessions.id, id)).run();
 	}
-	return { id: row.id, name: row.name, isAdmin: row.isAdmin, color: row.color, settings: readSettings(row.settings) };
+	return { id: row.id, name: row.name, isAdmin: row.isAdmin, color: row.color, settings: readSettings(row.settings), isNew: row.settings == null };
 }
 
 export function endSession(cookies: Cookies) {

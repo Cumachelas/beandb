@@ -4,8 +4,9 @@ import { AVATAR_COLORS, readSettings } from '../settings.ts';
 import { setPassword } from './auth.ts';
 import { db, outer } from './db.ts';
 import { setPhotos } from './photos.ts';
-import { brews, photos, users } from './schema.ts';
-import { InputError, oneOf } from './validate.ts';
+import { saveGrinder } from './repo.ts';
+import { brews, grinders, photos, users } from './schema.ts';
+import { InputError, oneOf, text } from './validate.ts';
 
 /** Namen sind immer klein, damit die Anmeldung nicht an der Handytastatur scheitert */
 function userName(raw: unknown): string {
@@ -58,6 +59,15 @@ export function saveProfile(userId: number, rawName: unknown, color: unknown) {
 
 export function saveSettings(userId: number, raw: unknown) {
 	db.update(users).set({ settings: readSettings(raw) }).where(eq(users.id, userId)).run();
+}
+
+/** Schliesst die Einrichtung ab. Die Mühle ist freiwillig, eine vorhandene mit demselben Namen genügt. */
+export function finishSetup(userId: number, p: { settings?: unknown; grinder?: unknown }) {
+	const name = text(p.grinder, 'Mühle', 80);
+	db.transaction(() => {
+		if (name && !db.select({ name: grinders.name }).from(grinders).all().some((g) => g.name.toLowerCase() === name.toLowerCase())) saveGrinder({ name });
+		saveSettings(userId, p.settings);
+	});
 }
 
 const adminsBesides = (id: number) => db.select({ n: count() }).from(users).where(and(eq(users.isAdmin, true), sql`${users.id} <> ${id}`)).get()!.n;

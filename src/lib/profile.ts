@@ -39,4 +39,3 @@ export function tasteProfile(all: RatedCoffee[]) {
 		flavors: traits(list, avg, (b) => b.flavors).filter((t) => t.diff > 0).slice(0, 6)
 	};
 }
-export type TasteProfile = ReturnType<typeof tasteProfile>;

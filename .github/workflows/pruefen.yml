@@ -1,0 +1,99 @@
+name: Prüfen
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: Tests mit Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+
+  docker:
+    name: Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bauen und warten, bis der Container gesund ist
+        run: docker compose up -d --build --wait
+      - name: Nutzer, Backup und Zurückspielen
+        run: |
+          curl -fsS http://localhost:3000/healthz
+          echo geheimgeheim | docker compose exec -T beandb npm run user -- add test
+          docker compose exec -T beandb npm run backup
+          name=$(docker compose exec -T beandb npm run restore | grep -o 'beandb-hand[^ ]*')
+          docker compose stop
+          docker compose run --rm -T beandb npm run restore -- "$name"
+          docker compose up -d --wait
+          docker compose exec -T beandb npm run user -- liste | grep -x test
+      - if: failure()
+        run: docker compose logs
+
+  systemd:
+    name: Installation und Update mit systemd
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Letzter Stand, bei dem die Adresse noch im Dienst stand
+      ALT: e1e90f7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Node dorthin, wo ein Paket es ablegt
+        run: for t in node npm; do sudo ln -sf "$(command -v $t)" /usr/local/bin/$t; done
+      - name: 2.2.0 installieren
+        run: |
+          mkdir /tmp/alt
+          git archive --format=tar.gz -o /tmp/alt.tar.gz $ALT
+          tar -xzf /tmp/alt.tar.gz -C /tmp/alt
+          sudo bash /tmp/alt/deploy/install.sh /tmp/alt.tar.gz
+          echo geheimgeheim | sudo beandb user add test
+      - name: Auf diesen Stand aktualisieren
+        run: |
+          alt=$(sed -n 's/^Environment=ORIGIN=//p' /etc/systemd/system/beandb.service)
+          sudo ./deploy/install.sh
+          grep -x "ORIGIN=$alt" /etc/beandb.env
+          sudo beandb user liste | grep -x test
+          sudo beandb status
+      - name: Zurückspielen
+        run: |
+          name=$(sudo beandb restore | grep -o 'beandb-vor-update[^ ]*' | head -n 1)
+          sudo beandb restore "$name"
+          sudo beandb user liste | grep -x test
+      - name: Neu installieren
+        run: |
+          sudo systemctl stop beandb
+          sudo rm -rf /opt/beandb* /var/lib/beandb /etc/beandb.env /etc/systemd/system/beandb.service
+          sudo ./deploy/install.sh
+          cat /etc/beandb.env
+          origin=$(sed -n 's/^ORIGIN=//p' /etc/beandb.env)
+          curl -fsS -o /dev/null -w '%{redirect_url}\n' "$origin/" | grep -x "$origin/einrichten"
+      - if: failure()
+        run: sudo journalctl -u beandb -n 80 --no-pager

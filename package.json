@@ -1,22 +1,26 @@
 {
 	"name": "beandb",
-	"version": "2.2.0",
+	"version": "2.2.1",
+	"description": "Webapp für Kaffees, Rezepte und Brühungen",
 	"private": true,
 	"type": "module",
+	"engines": {
+		"node": "^22.17 || ^24 || >=26"
+	},
 	"imports": {
 		"#lib/*": "./src/lib/*"
 	},
 	"scripts": {
 		"dev": "vite dev",
 		"build": "vite build",
-		"start": "node build",
+		"start": "node --env-file-if-exists=.env build",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"test": "vitest run",
 		"db:generate": "drizzle-kit generate",
-		"user": "node scripts/user.js",
-		"backup": "node scripts/backup.js",
-		"restore": "node scripts/restore.js"
+		"user": "node --env-file-if-exists=.env scripts/user.js",
+		"backup": "node --env-file-if-exists=.env scripts/backup.js",
+		"restore": "node --env-file-if-exists=.env scripts/restore.js"
 	},
 	"dependencies": {
 		"better-sqlite3": "^13.2.0",

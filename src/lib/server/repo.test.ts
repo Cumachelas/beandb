@@ -279,6 +279,18 @@ describe('Nutzer', () => {
 		await expect(accounts.createUser('BEN', 'geheimgeheim')).rejects.toThrow('gibt es schon');
 		await expect(accounts.createUser('eva', 'kurz')).rejects.toThrow('Zeichen');
 	});
+	it('schliesst die Einrichtung ab, ohne Mühlen zu verdoppeln', async () => {
+		const settings = (id: number) => sqlite.prepare('SELECT settings FROM users WHERE id = ?').pluck().get(id) as string | null;
+		const eva = await accounts.createUser('eva', 'geheimgeheim');
+		const before = repo.listGrinders().length;
+		expect(settings(eva)).toBeNull();
+		accounts.finishSetup(eva, { settings: { theme: 'light', methods: ['chemex'] }, grinder: ' c40 ' });
+		expect(JSON.parse(settings(eva)!)).toMatchObject({ theme: 'light', methods: ['chemex'], sound: true });
+		expect(repo.listGrinders()).toHaveLength(before);
+		accounts.finishSetup(eva, { settings: {}, grinder: 'Neue Mühle' });
+		expect(repo.listGrinders()).toHaveLength(before + 1);
+		await accounts.deleteUser(eva, anna);
+	});
 	it('löscht Konto und Brühungen, aber keine Kaffees', async () => {
 		await accounts.deleteUser(ben, anna);
 		expect(accounts.listUsers().map((u) => u.name)).toEqual(['anna']);

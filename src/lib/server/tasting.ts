@@ -33,7 +33,6 @@ export function getTasting(userId: number, id: number, prepare = false) {
 		cups: cups.map(({ code, score, flavors, notes, productId, name }) => ({ code, score, flavors, notes, coffee: show ? { id: alive.has(productId) ? productId : null, name } : null }))
 	};
 }
-export type Tasting = NonNullable<ReturnType<typeof getTasting>>;
 
 export function createTasting(userId: number, p: Record<string, unknown>): number {
 	const ids = [...new Set((Array.isArray(p.products) ? p.products : []).map(rowId).filter((x) => x != null))];

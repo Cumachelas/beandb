@@ -1,0 +1,12 @@
+.git
+.github
+.claude
+.svelte-kit
+node_modules
+build
+data
+backups
+docs
+.env
+.env.*
+*.tar.gz

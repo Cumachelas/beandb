@@ -9,11 +9,19 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
+	import { untrack } from 'svelte';
 	import MainMenu from '#lib/components/Menu.svelte';
 
 	let { data, children } = $props();
 	let open = $state(false);
 	afterNavigate(() => (open = false));
+
+	// An- und Abmelden lädt die Seite nicht neu, das Aussehen gehört aber zum Konto
+	const account = $derived(data.user?.id);
+	$effect(() => {
+		void account;
+		window.beandbTheme(untrack(() => data.user?.settings.theme ?? 'dark'));
+	});
 
 	// Davor steht ganz links der Knopf fürs Menü
 	const items = [
@@ -23,6 +31,8 @@
 		{ href: '/rezepte', label: 'Rezepte', icon: BookOpen, match: /^\/rezepte/ }
 	];
 	const path = $derived(page.url.pathname);
+	// Die Einrichtung kommt ohne Menü aus
+	const user = $derived(path === '/einrichten' ? null : data.user);
 	const elsewhere = $derived(!items.some((i) => i.match.test(path)));
 	// Auf Formularseiten sitzt unten der Speichern-Knopf
 	const focus = $derived(/\/(neu|bearbeiten)$|^\/bruehen$/.test(path));
@@ -31,20 +41,20 @@
 
 <svelte:head><title>Kaffee</title></svelte:head>
 
-{#if data.user}
+{#if user}
 	<nav aria-label="Hauptmenü" class="fixed inset-y-0 left-0 hidden w-64 flex-col overflow-y-auto border-r-2 border-foreground bg-card p-4 lg:flex">
 		<a href="/bruehen" class="lift shine mb-4 flex min-h-13 shrink-0 items-center justify-center gap-2 rounded-brutalist border-2 border-foreground bg-primary text-lg text-primary-foreground"><Plus size={22} strokeWidth={3} /> <span class="comic">Brühen</span></a>
-		<MainMenu user={data.user} due={data.due} backupBad={data.backupBad} />
+		<MainMenu {user} due={data.due} backupBad={data.backupBad} />
 	</nav>
 {/if}
 
-<div class={data.user ? 'lg:pl-64' : ''}>
-	<main class="mx-auto min-h-dvh w-full max-w-2xl px-4 pt-[max(1rem,env(safe-area-inset-top))] lg:pt-8 {focus || !data.user ? '' : 'pb-32 lg:pb-12'}">
+<div class={user ? 'lg:pl-64' : ''}>
+	<main class="mx-auto min-h-dvh w-full max-w-2xl px-4 pt-[max(1rem,env(safe-area-inset-top))] lg:pt-8 {focus || !user ? '' : 'pb-32 lg:pb-12'}">
 		{@render children()}
 	</main>
 </div>
 
-{#if data.user && !focus}
+{#if user && !focus}
 	<nav aria-label="Navigation" class="fixed inset-x-0 bottom-0 z-20 border-t-2 border-foreground bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
 		<ul class="mx-auto grid max-w-2xl grid-cols-5">
 			<li>
@@ -69,7 +79,7 @@
 		</ul>
 	</nav>
 	<Sheet bind:open side="left" title="Menü" class="w-[min(20rem,86vw)] overflow-y-auto p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-none [&_h2]:font-extrabold [&_h2]:normal-case [&>div:first-child>button]:grid [&>div:first-child>button]:size-11 [&>div:first-child>button]:place-items-center">
-		<nav aria-label="Hauptmenü"><MainMenu user={data.user} due={data.due} backupBad={data.backupBad} onpick={() => (open = false)} /></nav>
+		<nav aria-label="Hauptmenü"><MainMenu {user} due={data.due} backupBad={data.backupBad} onpick={() => (open = false)} /></nav>
 	</Sheet>
 {/if}
 

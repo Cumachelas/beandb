@@ -80,7 +80,6 @@ export function summarize(list: StatBrew[], days: number | null, now = Date.now(
 		time: buckets(inRange, days, now)
 	};
 }
-export type Summary = ReturnType<typeof summarize>;
 
 /** Tage in Folge mit mindestens einer Brühung. Heute zählt erst, wenn schon gebrüht wurde. */
 export function streak(times: number[], now = Date.now()): number {
@@ -126,4 +125,3 @@ export function yearRecap(all: StatBrew[], year: number) {
 		weekday: top(list.map((b) => new Date(b.brewedAt).getDay())).value, hour: top(list.map((b) => new Date(b.brewedAt).getHours())).value
 	};
 }
-export type Recap = NonNullable<ReturnType<typeof yearRecap>>;

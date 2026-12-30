@@ -27,7 +27,7 @@ it('übernimmt Daten aus 2.1.0', async () => {
 		old.prepare('INSERT INTO __drizzle_migrations (hash, created_at) VALUES (?, ?)').run(createHash('sha256').update(sql).digest('hex'), e.when);
 	}
 	old.exec(`
-		INSERT INTO users (id, name, passwordHash, settings, createdAt) VALUES (1, 'a', 'x', '{}', 1), (2, 'b', 'x', '{"share":true}', 1);
+		INSERT INTO users (id, name, passwordHash, settings, createdAt) VALUES (1, 'a', 'x', '{}', 1), (2, 'b', 'x', '{"share":true}', 1), (3, 'c', 'x', NULL, 1);
 		INSERT INTO roasters (id, name, createdAt) VALUES (1, 'R', 1);
 		INSERT INTO products (id, roasterId, name, arabica, createdAt) VALUES (1, 1, 'K', 80, 1);
 		INSERT INTO bags (id, productId, weight, finishedAt, createdAt) VALUES (1, 1, 250, NULL, 1), (2, 1, 250, NULL, 1), (3, 1, 250, 99, 1);
@@ -44,6 +44,8 @@ it('übernimmt Daten aus 2.1.0', async () => {
 
 	db = (await import('../../../scripts/open-db.js')).openDb();
 	const all = (sql: string) => db!.prepare(sql).raw().all();
+	// Bestehende Nutzer sehen die Einrichtung nicht
+	expect(all('SELECT count(*) FROM users WHERE settings IS NULL')).toEqual([[0]]);
 	expect(all('SELECT id, private FROM brews ORDER BY id')).toEqual([[1, 1], [2, 1], [3, 0], [4, 0], [5, 0]]);
 	expect((all('SELECT taste FROM brews ORDER BY id') as [string][]).map(([t]) => JSON.parse(t))).toEqual([
 		{ sweetness: 4, finish: 3, acidity: 5, body: 4 }, { acidity: 4, bitterness: 3 }, { acidity: 5, bitterness: 5, body: 1 }, { bitterness: 4 }, {}

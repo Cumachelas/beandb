@@ -1,4 +1,4 @@
-// Backup zurückspielen, nur bei gestoppter App. Aufruf im Container: beandb restore [datei]
+// Backup zurückspielen, nur bei gestoppter App: npm run restore [-- name]. Mit systemd erledigt „beandb restore“ das Stoppen.
 import Database from 'better-sqlite3';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
@@ -10,7 +10,7 @@ if (!wanted) {
 	const list = listBackups();
 	console.log(list.length ? 'Vorhandene Backups, neuestes zuerst:' : `Keine Backups in ${BACKUP_DIR}.`);
 	for (const b of list) console.log(`  ${b.name}  ${new Date(b.at).toLocaleString('de-CH')}  ${Math.ceil(b.size / 1024)} KB`);
-	if (list.length) console.log('\nZurückspielen: beandb restore <name>');
+	if (list.length) console.log('\nZurückspielen: denselben Befehl mit dem Namen aufrufen.');
 	process.exit(0);
 }
 

@@ -64,7 +64,6 @@ export function listRoasters() {
 		photo: sql<string | null>`(SELECT id FROM photos WHERE photos.roasterId = ${outer(roasters.id)} LIMIT 1)`
 	}).from(roasters).orderBy(sql`${roasters.name} COLLATE NOCASE`).all();
 }
-export type RoasterItem = ReturnType<typeof listRoasters>[number];
 
 export function getProduct(id: number, userId: number) {
 	const row = db.select({ ...getTableColumns(products), roaster: roasters.name }).from(products)
@@ -179,7 +178,6 @@ export function listRecipes(f: { method?: MethodId; productId?: number } = {}) {
 		.where(and(f.method ? eq(recipes.method, f.method) : undefined, f.productId ? eq(recipes.productId, f.productId) : undefined))
 		.orderBy(sql`${recipes.name} COLLATE NOCASE`).all();
 }
-export type RecipeItem = ReturnType<typeof listRecipes>[number];
 
 export function getRecipe(id: number) {
 	return db.select({ ...getTableColumns(recipes), product: products.name, grinder: grinders.name, brewer: brewers.name, by: users.name }).from(recipes)
