@@ -91,7 +91,8 @@ Stimmt `ORIGIN` nicht mit der Adresse im Browser überein, scheitern Anmelden un
 
 ### Aufs Handy
 
-Adresse in Chrome öffnen, Menü, „App installieren“.
+In Chrome anmelden, „Mehr“ → „Als App installieren“. Steht dort kein Knopf, im Chrome-Menü „Zum Startbildschirm hinzufügen“ und dann
+„Installieren“ wählen. „Verknüpfung erstellen“ legt nur ein Lesezeichen an, das im Browser-Tab aufgeht. Ein solches altes Symbol vorher löschen.
 
 ## Nutzer
 

@@ -17,6 +17,13 @@
 				};
 				window.beandbTheme();
 				light.addEventListener('change', () => window.beandbTheme());
+				// Kommt oft, bevor die App geladen ist. InstallCard.svelte zeigt den Knopf dazu.
+				window.beandbInstall = null;
+				addEventListener('beforeinstallprompt', (e) => {
+					e.preventDefault();
+					window.beandbInstall = e;
+					dispatchEvent(new Event('beandb:install'));
+				});
 			})();
 		</script>
 		<link rel="manifest" href="/manifest.webmanifest" />
