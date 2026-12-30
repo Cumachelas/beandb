@@ -33,7 +33,7 @@ Bis dahin kann das jeder, der die Seite erreicht.
 Auf dem PC packen und auf den Proxmox-Host kopieren (`PROXMOX-IP` ersetzen):
 
 ```powershell
-tar -czf "$HOME\Desktop\beandb.tar.gz" --exclude=./node_modules --exclude=./build --exclude=./.svelte-kit --exclude=./data --exclude=./backups --exclude=./.git --exclude=./.env -C "$HOME\Desktop\beandb" .
+tar -czf "$HOME\Desktop\beandb.tar.gz" --exclude=./node_modules --exclude=./build --exclude=./.svelte-kit --exclude=./data --exclude=./backups --exclude=./.git --exclude=./.claude --exclude=./.env -C "$HOME\Desktop\beandb" .
 scp "$HOME\Desktop\beandb.tar.gz" root@PROXMOX-IP:/root/
 ```
 
