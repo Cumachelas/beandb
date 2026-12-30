@@ -10,10 +10,11 @@
 	import PhotoPicker from './PhotoPicker.svelte';
 	import RoastScale from './RoastScale.svelte';
 	import SaveForm from './SaveForm.svelte';
+	import ShopImport, { type ShopResult } from './ShopImport.svelte';
 	import Stepper from './Stepper.svelte';
 	import TagInput from './TagInput.svelte';
 
-	let { product, roasters, roaster = '', label }: { product?: Product; roasters: string[]; roaster?: string; label?: string } = $props();
+	let { product, roasters, roaster = '', label, link = '' }: { product?: Product; roasters: string[]; roaster?: string; label?: string; link?: string } = $props();
 
 	let form = $state(untrack(() => ({
 		name: product?.name ?? '', roaster: product?.roaster ?? roaster, photoIds: [...(product?.photoIds ?? [])],
@@ -24,9 +25,33 @@
 	})));
 	let uploading = $state(0);
 	const blend = $derived(form.kind === 'blend' || form.origins.length > 1);
+	/** Füllt nur, was noch leer ist. Eigene Eingaben gehen vor. */
+	function fill({ url, photoId, coffee: c }: ShopResult) {
+		const got: string[] = [];
+		const put = (label: string, empty: boolean, has: boolean, set: () => void) => { if (empty && has) { set(); got.push(label); } };
+		put('Foto', !form.photoIds.length, !!photoId, () => (form.photoIds = [photoId!]));
+		put('Name', !form.name.trim(), !!c.name, () => (form.name = c.name!));
+		put('Hersteller', !form.roaster.trim(), !!c.roaster, () => (form.roaster = roasters.find((r) => r.toLowerCase() === c.roaster!.toLowerCase()) ?? c.roaster!));
+		put('Röstung', form.roastFor == null, c.roastFor != null, () => (form.roastFor = c.roastFor));
+		put('Röststufe', form.roast == null, c.roast != null, () => (form.roast = c.roast));
+		put('Aromen', !form.flavors.length, c.flavors.length > 0, () => (form.flavors = c.flavors));
+		put('Herkunft', form.origins.length === 1 && !Object.values(form.origins[0]!).some((v) => v?.length), c.origins.some((o) => Object.keys(o).length), () => {
+			form.origins = c.origins;
+			form.kind ??= c.kind;
+		});
+		put('Arabica-Anteil', form.arabica == null, c.arabica != null, () => (form.arabica = c.arabica));
+		put('Entkoffeiniert', !form.decaf, c.decaf, () => (form.decaf = true));
+		put('Zertifikate', !form.certs.length, c.certs.length > 0, () => (form.certs = c.certs));
+		put('SCA-Punkte', form.score == null, c.score != null, () => (form.score = c.score));
+		put('Inhalt', form.bag.weight == null, c.weight != null, () => (form.bag.weight = c.weight));
+		put('Preis', form.bag.price == null, c.price != null, () => (form.bag.price = c.price));
+		if (!form.url) form.url = url;
+		return got;
+	}
 	const extras = $derived([form.arabica != null, form.decaf, form.certs.length > 0, form.score != null, !!form.url].filter(Boolean).length);
 </script>
 
+{#if !product}<div class="mb-7"><ShopImport {link} onfill={fill} /></div>{/if}
 <SaveForm payload={() => $state.snapshot(form)} busy={uploading > 0} {label} done="Kaffee gespeichert">
 	<section class="grid gap-5">
 		<PhotoPicker bind:ids={form.photoIds} bind:uploading />

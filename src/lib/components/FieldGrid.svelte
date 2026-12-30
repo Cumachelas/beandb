@@ -6,7 +6,7 @@
 	import Combo from './Combo.svelte';
 	import Stepper from './Stepper.svelte';
 
-	let { fields, params = $bindable(), laps = {} }: { fields: ParamField[]; params: Params; laps?: Record<string, number> } = $props();
+	let { fields, params = $bindable(), laps = {}, waters = [] }: { fields: ParamField[]; params: Params; laps?: Record<string, number>; waters?: string[] } = $props();
 	const id = $props.id();
 	const main = $derived(fields.filter((f) => !f.more));
 	const more = $derived(fields.filter((f) => f.more));
@@ -35,7 +35,7 @@
 					</select>
 				</div>
 			{:else if f.type === 'text'}
-				<Combo label={f.label} options={f.options} eager bind:value={() => (params[f.key] as string) ?? '', (v) => set(f.key, v)} />
+				<Combo label={f.label} options={f.key === 'waterType' ? [...waters, ...f.options] : f.options} eager bind:value={() => (params[f.key] as string) ?? '', (v) => set(f.key, v)} />
 			{:else}
 				<Chips label={f.label} cols={2} options={[{ value: true, label: 'Ja' }, { value: false, label: 'Nein' }]} bind:value={() => params[f.key] as boolean | undefined, (v) => set(f.key, v)} />
 			{/if}

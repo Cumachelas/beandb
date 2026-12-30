@@ -14,7 +14,7 @@
 
 <Header title={r.name} back="/rezepte" sub={[METHODS[r.method].name, r.by ? `angelegt von ${r.by}` : ''].filter(Boolean).join(', ')}><MethodBadge method={r.method} size={52} /></Header>
 {#key r.id}
-	<RecipeView method={r.method} values={r} grinder={r.grinder} brewer={r.brewer} notes={r.notes} brewHref="/bruehen?rezept={r.id}">
+	<RecipeView name={r.name} method={r.method} values={r} grinder={r.grinder} brewer={r.brewer} notes={r.notes} brewHref="/bruehen?rezept={r.id}">
 		{#if r.product}<p>Für <a class="font-bold underline decoration-2 underline-offset-4" href="/produkte/{r.productId}">{r.product}</a>.</p>{/if}
 		{#if r.source}<p class="hint">Quelle: {#if link}<a href={link} target="_blank" rel="noreferrer" class="font-semibold break-all text-leaf underline decoration-2 underline-offset-4">{link.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]}</a>{:else}{r.source}{/if}</p>{/if}
 		<div class="flex flex-wrap gap-3 border-t-2 border-border pt-6">

@@ -1,17 +1,43 @@
 #!/bin/sh
-# Verwaltung im Container, als root: beandb user <befehl> [name] | beandb backup
+# Verwaltung im Container, als root. Ohne Befehl zeigt es die Hilfe.
+run() {
+	script=$1
+	shift
+	# Als Dienstbenutzer, sonst gehören neue Dateien root und die App kann sie nicht schreiben
+	runuser -u beandb -- env TZ=Europe/Zurich \
+		DATA_DIR=/var/lib/beandb/data BACKUP_DIR=/var/lib/beandb/backups \
+		node "scripts/$script.js" "$@"
+}
+
+cd /opt/beandb || exit 1
 case "$1" in
-	user | backup) ;;
+	user | backup)
+		run "$@"
+		;;
+	restore)
+		shift
+		[ -n "$1" ] || { run restore; exit; }
+		systemctl stop beandb
+		run restore "$1"
+		result=$?
+		systemctl start beandb
+		[ $result = 0 ] && curl -fsS -o /dev/null --retry 15 --retry-delay 1 --retry-connrefused http://127.0.0.1:3000/healthz && echo "beandb läuft wieder."
+		exit $result
+		;;
+	status)
+		systemctl --no-pager --lines=5 status beandb
+		curl -fsS http://127.0.0.1:3000/healthz && echo
+		run restore | head -n 6
+		;;
 	*)
-		echo "Aufruf: beandb user add|passwort|liste|entfernen [name]" >&2
-		echo "        beandb backup" >&2
+		cat >&2 <<-'HILFE'
+			beandb status                     läuft es, wann war das letzte Backup
+			beandb backup                     jetzt sichern
+			beandb restore                    Backups anzeigen
+			beandb restore <name>             Backup zurückspielen
+			beandb user liste
+			beandb user add|passwort|entfernen <name>
+		HILFE
 		exit 1
 		;;
 esac
-script=$1
-shift
-cd /opt/beandb || exit 1
-# Als Dienstbenutzer, sonst gehören neue Dateien root und die App kann sie nicht schreiben
-exec runuser -u beandb -- env TZ=Europe/Zurich \
-	DATA_DIR=/var/lib/beandb/data BACKUP_DIR=/var/lib/beandb/backups \
-	node "scripts/$script.js" "$@"

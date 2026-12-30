@@ -33,7 +33,7 @@ export const GET = ({ params, locals }) => {
 		...TASTE.map((t) => t.label), 'Aromen', ...extra.map((f) => ('unit' in f ? `${f.label} ${f.unit}` : f.label)), 'Aufgüsse', 'Notiz'];
 	const rows = brews.map((b) => [
 		stamp(b.brewedAt), b.product, b.roaster, METHODS[b.method].name, b.dose, b.yield, time(b.time), ratioText(ratio(b.method, b)), b.grinder, b.grind, b.brewer, b.recipe, b.roastDate, b.rating,
-		balanceText(b.balance), strengthText(b.strength), extraction(b)?.toFixed(1), ...TASTE.map((t) => b.taste[t.key]), b.flavors.join(', '),
+		b.uneven ? 'Sauer und bitter' : balanceText(b.balance), strengthText(b.strength), extraction(b)?.toFixed(1), ...TASTE.map((t) => b.taste[t.key]), b.flavors.join(', '),
 		...extra.map((f) => { const v = b.params[f.key]; return f.type === 'time' && typeof v === 'number' ? time(v) : typeof v === 'boolean' ? (v ? 'ja' : 'nein') : v; }),
 		b.steps.map((s) => [time(s.at), s.water != null ? `${s.water} g` : '', s.valve ?? '', s.note ?? ''].filter(Boolean).join(' ')).join(' | '), b.notes
 	]);

@@ -1,16 +1,22 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 // Echte Datenbank in einem Wegwerf-Ordner, mit allen Migrationen
 const dir = mkdtempSync(join(tmpdir(), 'beandb-test-'));
-process.env.DATA_DIR = dir;
+process.env.DATA_DIR = join(dir, 'data');
+process.env.BACKUP_DIR = join(dir, 'backups');
 const repo = await import('./repo.ts');
 const accounts = await import('./accounts.ts');
 const { sqlite } = await import('./db.ts');
+const care = await import('./care.ts');
+const tasting = await import('./tasting.ts');
+const water = await import('./water.ts');
+const backup = await import('../../../scripts/backup-run.js');
 afterAll(() => {
-	sqlite.close();
+	if (sqlite.open) sqlite.close();
 	rmSync(dir, { recursive: true, force: true });
 });
 
@@ -95,6 +101,88 @@ describe('Suche', () => {
 	});
 });
 
+describe('Einfrieren', () => {
+	const bagOf = () => repo.listBags(hambela)[0]!;
+	it('friert ein, taut auf und verhindert ein zweites Mal', () => {
+		const id = bagOf().id;
+		repo.freezeBag(id, true);
+		expect(bagOf().frozenAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+		repo.freezeBag(id, false);
+		expect(bagOf()).toMatchObject({ frozenAt: null, thawedAt: null });
+		repo.saveBag(hambela, { roastDate: '2026-01-01', weight: 250, price: 20, frozenAt: '2026-01-10' }, id);
+		repo.freezeBag(id, false);
+		expect(bagOf().thawedAt).not.toBeNull();
+		expect(() => repo.freezeBag(id, true)).toThrow('Schon einmal aufgetaut');
+	});
+	it('lehnt unmögliche Daten ab', () => {
+		expect(() => repo.saveBag(hambela, { roastDate: '2026-01-10', frozenAt: '2026-01-01' })).toThrow('vor dem Rösten');
+		expect(() => repo.saveBag(hambela, { frozenAt: '2026-01-10', thawedAt: '2026-01-01' })).toThrow('vor dem Einfrieren');
+	});
+});
+
+describe('Balance', () => {
+	it('speichert „beides“ statt sauer oder bitter', async () => {
+		const id = await repo.saveBrew(anna, 'v60', v60({ productId: hambela, uneven: true, balance: 2 }));
+		expect(repo.getBrew(id, anna)).toMatchObject({ uneven: true, balance: null });
+		await repo.deleteBrew(anna, id);
+	});
+});
+
+describe('Pflege', () => {
+	it('zählt nur Brühungen mit diesem Gerät seit dem letzten Mal', async () => {
+		const c40 = repo.listGrinders().find((g) => g.name === 'C40')!.id;
+		const hario = repo.listBrewers()[0]!.id;
+		care.saveCare({ name: 'Bürsten', everyBrews: 2, grinderId: c40 });
+		care.saveCare({ name: 'Spülen', everyDays: 7, brewerId: hario });
+		expect(() => care.saveCare({ name: 'bürsten', everyDays: 1, grinderId: c40 })).toThrow('schon auf der Liste');
+		expect(() => care.saveCare({ name: 'Leer', grinderId: c40 })).toThrow('Wie oft');
+		expect(() => care.saveCare({ name: 'X', everyDays: 1, grinderId: 999 })).toThrow('Wähle');
+		const task = () => care.listCares().find((c) => c.name === 'Bürsten')!;
+		expect(task()).toMatchObject({ brews: 0, gear: 'C40', state: { due: false } });
+		const later = { brewedAt: Date.now() + 60_000 };
+		for (let i = 0; i < 2; i++) await repo.saveBrew(anna, 'v60', { ...v60({ productId: kieni, newGrinder: 'C40' }), ...later });
+		await repo.saveBrew(anna, 'v60', { ...v60({ productId: kieni, newGrinder: 'Leer' }), ...later });
+		expect(task()).toMatchObject({ brews: 2, state: { due: true } });
+		expect(care.listCares()[0]!.name).toBe('Bürsten');
+		care.doneCare(ben, task().id);
+		expect(task()).toMatchObject({ by: 'ben' });
+		expect(task().last).not.toBeNull();
+		care.undoCare(task().id);
+		expect(task()).toMatchObject({ last: null, by: null, brews: 2 });
+		expect(() => care.doneCare(ben, 999)).toThrow('nicht mehr');
+	});
+});
+
+describe('Wasser', () => {
+	it('prüft Namen und Grenzen', () => {
+		water.saveWater({ name: 'Leitung', gh: 150, kh: 130 });
+		expect(() => water.saveWater({ name: 'LEITUNG' })).toThrow('gibt es schon');
+		expect(() => water.saveWater({ name: 'X', gh: -1 })).toThrow('Gesamthärte');
+		expect(water.listWaters()).toHaveLength(1);
+	});
+});
+
+describe('Blindverkostung', () => {
+	it('verrät die Kaffees erst nach dem Auflösen', async () => {
+		const id = tasting.createTasting(anna, { products: [hambela, kieni, kieni] });
+		const blind = tasting.getTasting(anna, id)!;
+		expect(blind.cups).toHaveLength(2);
+		expect(JSON.stringify(blind)).not.toMatch(/Hambela|Kieni|productId/);
+		expect(tasting.getTasting(ben, id)).toBeUndefined();
+		expect(tasting.getTasting(anna, id, true)!.cups.map((c) => c.coffee!.name).sort()).toEqual(['Hambela', 'Kieni']);
+		const [a, b] = blind.cups;
+		expect(() => tasting.revealTasting(anna, id, { cups: [{ code: a!.code, score: 5 }] })).toThrow('jeder Tasse');
+		expect(() => tasting.revealTasting(ben, id, { cups: [] })).toThrow('nicht mehr');
+		tasting.revealTasting(anna, id, { cups: [{ code: a!.code, score: 5 }, { code: b!.code, score: 8, flavors: ['Jasmin'] }] });
+		const open = tasting.getTasting(anna, id)!;
+		expect(open.cups[0]).toMatchObject({ code: b!.code, score: 8, flavors: ['Jasmin'] });
+		expect(open.cups[0]!.coffee!.id).toBeGreaterThan(0);
+		expect(tasting.listTastings(anna)[0]!.winner).toBe(open.cups[0]!.coffee!.name);
+		expect(() => tasting.revealTasting(anna, id, { cups: [] })).toThrow('schon aufgelöst');
+		expect(() => tasting.createTasting(anna, { products: [hambela] })).toThrow('mindestens zwei');
+	});
+});
+
 describe('Nutzer', () => {
 	it('lässt immer mindestens einen Verwalter übrig', () => {
 		expect(() => accounts.setAdmin(anna, false)).toThrow('Mindestens');
@@ -109,5 +197,50 @@ describe('Nutzer', () => {
 		expect(accounts.listUsers().map((u) => u.name)).toEqual(['anna']);
 		expect(repo.listProducts(anna)).toHaveLength(2);
 		expect(sqlite.pragma('foreign_key_check')).toEqual([]);
+	});
+});
+
+describe('Backup', () => {
+	const run = (script: string, ...args: string[]) => spawnSync(process.execPath, [join('scripts', script), ...args], { env: process.env, encoding: 'utf8' });
+	const backups = join(dir, 'backups');
+	it('sichert vor dem Update unter eigenem Namen und spielt geprüft zurück', async () => {
+		const day = await backup.runBackup(sqlite);
+		const before = run('backup.js', '--vor-update').stdout.trim();
+		expect(before).toMatch(/beandb-vor-update-[\d-]+\.sqlite$/);
+		expect(before).not.toBe(day.target);
+		expect(readdirSync(backups).filter((f) => /tmp|wal|shm/.test(f))).toEqual([]);
+
+		// Danach geht etwas kaputt, und das Backup holt es zurück
+		const products = repo.listProducts(anna).length;
+		sqlite.exec("DELETE FROM marks; UPDATE roasters SET name = 'Kaputt'");
+		const name = before.split(/[\\/]/).pop()!;
+		sqlite.close();
+		const back = run('restore.js', name);
+		expect(back.stderr).toBe('');
+		expect(back.stdout).toMatch(/Bisheriger Stand gesichert[\s\S]*Zurückgespielt/);
+		const { default: Database } = await import('better-sqlite3');
+		const db = new Database(join(dir, 'data', 'beandb.sqlite'));
+		expect(db.prepare('SELECT count(*) FROM products').pluck().get()).toBe(products);
+		expect(db.prepare("SELECT count(*) FROM roasters WHERE name = 'Kaputt'").pluck().get()).toBe(0);
+		db.close();
+		expect(readdirSync(backups).some((f) => f.startsWith('beandb-vor-restore-'))).toBe(true);
+	});
+	it('lehnt kaputte und unbekannte Dateien ab, ohne etwas zu ändern', () => {
+		const live = join(dir, 'data', 'beandb.sqlite');
+		const now = readFileSync(live);
+		writeFileSync(join(backups, 'beandb-2020-01-01.sqlite'), 'kein sqlite');
+		for (const [file, text] of [['beandb-2020-01-01.sqlite', 'not a database'], ['../../etwas.sqlite', 'gibt es nicht']] as const) {
+			const r = run('restore.js', file);
+			expect(r.status).toBe(1);
+			expect(r.stderr).toContain(text);
+		}
+		expect(readFileSync(live).equals(now)).toBe(true);
+		expect(existsSync(`${live}.neu`)).toBe(false);
+	});
+	it('holt auch eine unlesbare Datenbank zurück und behält sie als Kopie', () => {
+		writeFileSync(join(dir, 'data', 'beandb.sqlite'), 'zerstört');
+		const name = readdirSync(backups).find((f) => f.startsWith('beandb-vor-update-'))!;
+		expect(run('restore.js', name).status).toBe(0);
+		expect(readdirSync(join(dir, 'data')).some((f) => f.startsWith('beandb-defekt-'))).toBe(true);
 	});
 });

@@ -3,7 +3,7 @@
 	let { photo, id, roaster, name, class: cls = '' }: { photo: string | null; id: number; roaster: string; name: string; class?: string } = $props();
 	const colors = ['#ffd23f', '#ff6347', '#6fdc97', '#8cc4f7', '#f59fd0', '#ffb03a', '#c5b0ff'];
 	const bg = $derived(colors[(id * 3) % colors.length]);
-	const initials = $derived(roaster.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase());
+	const initials = $derived(roaster.split(/\s+/).filter((w) => /^[\p{L}\d]/u.test(w)).map((w) => w[0]).join('').slice(0, 2).toUpperCase());
 </script>
 
 {#if photo}

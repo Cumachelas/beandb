@@ -11,7 +11,16 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter: adapter()
+			adapter: adapter(),
+			csp: {
+				mode: 'nonce',
+				directives: {
+					'default-src': ['self'], 'script-src': ['self'], 'connect-src': ['self'], 'img-src': ['self', 'data:', 'blob:'], 'font-src': ['self', 'data:'],
+					// Balkenlängen und Methodenfarben stehen als style am Element
+					'style-src': ['self', 'unsafe-inline'],
+					'object-src': ['none'], 'base-uri': ['self'], 'form-action': ['self'], 'frame-ancestors': ['none']
+				}
+			}
 		})
 	],
 	test: { include: ['src/**/*.test.ts'] }

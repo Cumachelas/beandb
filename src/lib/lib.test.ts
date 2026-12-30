@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { hashPassword, verifyPassword } from '../../scripts/password.js';
-import { ago, beanAge, num, parseNum, parseTime, ratioText, time } from './format.ts';
+import { ago, beanAge, isFrozen, num, parseNum, parseTime, ratioText, time } from './format.ts';
 import { advice } from './advice.ts';
 import { CLASSICS } from './classics.ts';
-import { freshness, originsText, restDays } from './coffee.ts';
+import { careState, everyText } from './care.ts';
+import { freshness, originsText, restDays, runsLow } from './coffee.ts';
+import { tasteProfile, type RatedCoffee } from './profile.ts';
+import { readShop } from './shop.ts';
+import { newCups } from './tasting.ts';
+import { shareText } from './values.ts';
+import { dilute, fromPpm, toPpm, waterVerdict } from './water.ts';
+import { isPublic } from './server/fetch-public.ts';
 import { emptyValues, extraction, ratio, scale } from './methods.ts';
 import { DEFAULT_SETTINGS, readSettings } from './settings.ts';
-import { buckets, streak, summarize, week, type StatBrew } from './stats.ts';
+import { buckets, streak, summarize, week, yearRecap, type StatBrew } from './stats.ts';
 import { brewValues, InputError, originList, scale as step, tags, tasteScores, website } from './server/validate.ts';
 
 describe('Zahlen und Zeiten', () => {
@@ -27,8 +34,8 @@ describe('Zahlen und Zeiten', () => {
 	it('rechnet Tage nach Kalender, nicht nach 24 Stunden', () => {
 		const now = new Date(2026, 5, 10, 0, 30).getTime();
 		expect(ago(new Date(2026, 5, 9, 23, 50).getTime(), now)).toBe('gestern');
-		expect(beanAge('2026-06-01', now)).toBe(9);
-		expect(beanAge('2026-07-01', now)).toBeNull();
+		expect(beanAge({ roastDate: '2026-06-01' }, now)).toBe(9);
+		expect(beanAge({ roastDate: '2026-07-01' }, now)).toBeNull();
 	});
 });
 
@@ -156,5 +163,149 @@ describe('Eingaben prüfen', () => {
 		expect(tasteScores({ acidity: 4, body: 9, fremd: 1 })).toEqual({ acidity: 4 });
 		expect(originList([{ country: 'Kenia', fremd: 1 }, {}])).toEqual([{ country: 'Kenia' }]);
 		expect(step(6, 1, 5)).toBeNull();
+	});
+});
+
+describe('Gefrierfach', () => {
+	const at = (d: number) => new Date(2026, 5, d, 12).getTime();
+	const bag = { roastDate: '2026-06-01', frozenAt: '2026-06-08', thawedAt: '2026-06-20' };
+	it('zählt die gefrorene Zeit nicht zum Alter', () => {
+		expect(beanAge(bag, at(5))).toBe(4);
+		expect(beanAge(bag, at(15))).toBe(7);
+		expect(beanAge(bag, at(23))).toBe(10);
+		expect(beanAge({ ...bag, thawedAt: null }, at(28))).toBe(7);
+	});
+	it('weiss, wann die Packung im Gefrierfach lag', () => {
+		expect([5, 8, 19, 20].map((d) => isFrozen(bag, at(d)))).toEqual([false, true, true, false]);
+	});
+	it('meldet zur Neige gehende Packungen nach echtem Verbrauch', () => {
+		expect(runsLow({ weight: 250, used: 200, brewCount: 10 })).toBe(true);
+		expect(runsLow({ weight: 250, used: 180, brewCount: 10 })).toBe(false);
+		expect(runsLow({ weight: 250, used: 0, brewCount: 0 })).toBe(false);
+	});
+});
+
+describe('Sauer und bitter zugleich', () => {
+	const b = { uneven: true, balance: null, strength: null, dose: 18, yield: 36, time: 20, params: { temp: 93 } };
+	it('rät zur Vorbereitung statt zum Mahlgrad', () => {
+		expect(advice('espresso', b)[0]!.title).toBe('Sieb sauberer vorbereiten');
+		expect(advice('v60', b)[0]!.title).toBe('Alles gleichmässig benetzen');
+		expect([...advice('espresso', b), ...advice('v60', b), ...advice('moka', b)].some((t) => /(feiner|gröber) mahlen/.test(t.title))).toBe(false);
+	});
+});
+
+describe('Pflege', () => {
+	const now = new Date(2026, 5, 30, 8).getTime();
+	const ago = (n: number) => new Date(2026, 5, 30 - n, 22).getTime();
+	it('zählt Kalendertage und nimmt, was zuerst kommt', () => {
+		expect(careState({ everyDays: 7, everyBrews: null }, ago(6), 0, now)).toMatchObject({ due: false, label: 'In 1 Tag' });
+		expect(careState({ everyDays: 7, everyBrews: null }, ago(7), 0, now)).toMatchObject({ due: true, label: 'Heute fällig' });
+		expect(careState({ everyDays: 7, everyBrews: null }, ago(10), 0, now).label).toBe('Seit 3 Tagen fällig');
+		expect(careState({ everyDays: 30, everyBrews: 50 }, ago(1), 50, now).due).toBe(true);
+		expect(careState({ everyDays: 30, everyBrews: 50 }, ago(10), 20, now)).toMatchObject({ due: false, label: 'In 20 Tagen oder 30 Brühungen' });
+		expect(everyText({ everyDays: 1, everyBrews: 100 })).toBe('alle 1 Tag oder alle 100 Brühungen');
+	});
+});
+
+describe('Wasser', () => {
+	it('rechnet zwischen den Einheiten', () => {
+		expect(toPpm(15, '°fH')).toBe(150);
+		expect(toPpm(10, '°dH')).toBe(178.5);
+		expect(fromPpm(178.5, '°dH')).toBe(10);
+	});
+	it('verdünnt hartes Wasser auf die Karbonathärte 40', () => {
+		expect(dilute(200, 160)).toEqual({ share: 0.25, tapPerLitre: 250, gh: 50, kh: 40 });
+		expect(dilute(60, 40)).toBeNull();
+		expect(dilute(60, null)).toBeNull();
+	});
+	it('urteilt nur über Bekanntes', () => {
+		expect(waterVerdict(null, null)).toEqual([]);
+		expect(waterVerdict(60, 40)).toEqual(['Liegt im üblichen Bereich für Kaffee.']);
+		expect(waterVerdict(200, 160)).toHaveLength(2);
+	});
+});
+
+describe('Geschmacksprofil', () => {
+	const brew = (productId: number, rating: number | null, p: Partial<RatedCoffee> = {}): RatedCoffee => ({ productId, rating, roast: 1, roastFor: 'filter', processes: [], countries: [], roaster: 'A', flavors: [], ...p });
+	it('schweigt, solange es zu wenig weiss', () => {
+		expect(tasteProfile([brew(1, 5), brew(2, 4)])).toEqual({ ready: false, rated: 2, coffees: 2 });
+	});
+	it('findet Vorlieben erst ab drei Brühungen je Merkmal', () => {
+		const p = tasteProfile([
+			...[5, 5, 4].map((r) => brew(1, r, { processes: ['Natural'], flavors: ['Himbeere'] })), ...[3, 2, 3].map((r) => brew(2, r, { processes: ['Gewaschen'], flavors: ['Zitrone'] })),
+			...[4, 4].map((r) => brew(3, r, { processes: ['Honey'], flavors: ['Honig'] })), brew(4, null)
+		]);
+		if (!p.ready) throw new Error('nicht bereit');
+		expect(p.groups.find((g) => g.label === 'Aufbereitung')!.rows.map((r) => r.name)).toEqual(['Natural', 'Gewaschen']);
+		expect(p.flavors.map((f) => f.name)).toEqual(['Himbeere']);
+	});
+});
+
+describe('Verkostung', () => {
+	it('verteilt jeden Kaffee genau einmal auf eindeutige Nummern', () => {
+		const cups = newCups([1, 2, 3, 4].map((id) => ({ id, name: `K${id}` })));
+		expect(new Set(cups.map((c) => c.code)).size).toBe(4);
+		expect(cups.map((c) => c.productId).sort()).toEqual([1, 2, 3, 4]);
+		expect(cups.every((c) => /^\d{3}$/.test(c.code) && c.score === null)).toBe(true);
+	});
+});
+
+describe('Rückblick', () => {
+	it('fasst nur das gewählte Jahr zusammen', () => {
+		const b = (y: number, m: number, d: number, productId: number): StatBrew => ({ method: 'v60', dose: 15, water: 250, yield: 220, rating: 4, brewedAt: new Date(y, m, d, 8).getTime(), productId, product: `K${productId}`, roaster: 'Stoll', countries: ['Kenia'], pricePerGram: 0.1 });
+		const r = yearRecap([b(2025, 11, 31, 1), b(2026, 0, 1, 1), b(2026, 0, 2, 2), b(2026, 0, 3, 2), b(2026, 5, 1, 2), b(2027, 0, 1, 3)], 2026)!;
+		expect(r).toMatchObject({ count: 4, grams: 60, activeDays: 4, longest: 3, discovered: 1, hour: 8 });
+		expect(r.product).toMatchObject({ product: 'K2', count: 3 });
+		expect(r.spent).toBeCloseTo(6);
+		expect(r.months.slice(0, 6)).toEqual([3, 0, 0, 0, 0, 1]);
+		expect(yearRecap([], 2026)).toBeNull();
+	});
+});
+
+describe('Teilen', () => {
+	it('schreibt nur, was bekannt ist', () => {
+		const t = shareText({ title: 'Standard', method: 'switch', values: { ...emptyValues(), dose: 15, params: { water: 250, temp: 94 }, steps: [{ at: 0, water: 45, valve: 'offen' }] }, grinder: null, brewer: null, notes: null });
+		expect(t).toBe('Standard (V60 Switch)\n\nKaffee: 15 g\nWasser: 250 g\nRatio: 1:16,7\nTemperatur: 94 °C\n\nAufgüsse:\n0:00  bis 45 g, Ventil offen');
+	});
+});
+
+describe('Shop-Seite lesen', () => {
+	const page = (ld: object | null, main = '', head = '') => `<html><head>${head}${ld ? `<script type="application/ld+json">${JSON.stringify(ld)}</script>` : ''}</head><body><nav>Brasilien Kenia</nav><main>${main}</main></body></html>`;
+	const url = 'https://roesterei.ch/shop/hambela';
+	it('nimmt Produktdaten und Beschreibung', () => {
+		const c = readShop(page(
+			{ '@graph': [{ '@type': 'Product', name: 'Hambela 250g', brand: { name: 'Stoll' }, image: ['/bild.jpg'], description: 'Omni-Röstung. Noten von Jasmin, Pfirsich &amp; Honig. Bio.', offers: { price: '18.50', priceCurrency: 'CHF' } }] },
+			'<h1>Hambela</h1><p>Äthiopien, Guji. Varietät Heirloom, gewaschen, 1900–2100 m ü. M., helle Röstung, 100% Arabica</p><h2>Das könnte dir auch gefallen</h2><p>Kolumbien Natural</p>'
+		), url)!;
+		expect(c).toMatchObject({ name: 'Hambela', roaster: 'Stoll', image: 'https://roesterei.ch/bild.jpg', roastFor: 'omni', roast: 1, flavors: ['Jasmin', 'Pfirsich', 'Honig'], arabica: 100, certs: ['Bio'], weight: 250, price: 18.5, kind: 'single' });
+		expect(c.origins).toEqual([{ country: 'Äthiopien', process: 'Gewaschen', varieties: ['Heirloom'], altitude: '1900–2100' }]);
+	});
+	it('erkennt Blends und englische Begriffe', () => {
+		const c = readShop(page({ '@type': 'Product', name: 'House Blend', description: 'Brazil and Ethiopia. Dark chocolate and hazelnut. For espresso, 80% Arabica.' }), url)!;
+		expect(c).toMatchObject({ kind: 'blend', roastFor: 'espresso', arabica: 80, flavors: ['Dunkle Schokolade', 'Haselnuss'] });
+		expect(c.origins.map((o) => o.country)).toEqual(['Brasilien', 'Äthiopien']);
+	});
+	it('übernimmt keine Preise in fremder Währung', () => {
+		expect(readShop(page({ '@type': 'Product', name: 'X', offers: { price: 12, priceCurrency: 'EUR' } }), url)!.price).toBeNull();
+	});
+	it('erkennt, wenn der Shop auf die Startseite umleitet', () => {
+		expect(readShop(page(null, '<h1>Willkommen</h1>'), 'https://roesterei.ch/de')).toBeNull();
+	});
+	it('stolpert nicht über kaputtes JSON oder riesige Eingaben', () => {
+		expect(readShop('<script type="application/ld+json">{kaputt</script><h1>Kieni</h1>', url)!.name).toBe('Kieni');
+		for (const part of ['<', '<script ', '<script>', '<main>', '<h1>', '<meta ', '<nav>', '&', '&a', ' 1', '1,', '\n ', '- ', '1000 m - ', '<a href="', '<!--']) {
+			const start = Date.now();
+			readShop(page(null, `<h1>X</h1>${part.repeat(300_000 / part.length)}`), url);
+			readShop(`<h1>${part.repeat(300_000 / part.length)}`, url);
+			readShop(page({ '@type': 'Product', name: part.repeat(50_000), description: part.repeat(50_000), brand: part.repeat(50_000) }), url);
+			expect(Date.now() - start, part).toBeLessThan(1500);
+		}
+	});
+});
+
+describe('Adressen aus dem Heimnetz', () => {
+	it('sind für den Shop-Import gesperrt', () => {
+		for (const ip of ['127.0.0.1', '10.0.0.5', '192.168.0.64', '172.20.0.1', '169.254.169.254', '100.100.1.1', '0.0.0.0', '::1', 'fe80::1', 'fd00::1', '::ffff:192.168.0.1', '64:ff9b::c0a8:1', '2002:c0a8:1::', 'x']) expect(isPublic(ip), ip).toBe(false);
+		for (const ip of ['1.1.1.1', '185.60.216.35', '2606:4700::1111']) expect(isPublic(ip), ip).toBe(true);
 	});
 });

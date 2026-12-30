@@ -2,6 +2,8 @@
 Description=beandb
 After=network-online.target
 Wants=network-online.target
+# Nie aufgeben, auch wenn der Start mehrmals scheitert
+StartLimitIntervalSec=0
 
 [Service]
 User=beandb
@@ -12,10 +14,24 @@ Environment=ORIGIN=https://beandb.skabarin.com
 Environment=PORT=3000
 Environment=TZ=Europe/Zurich
 Environment=BODY_SIZE_LIMIT=25M
+Environment=SHUTDOWN_TIMEOUT=10
 Environment=DATA_DIR=/var/lib/beandb/data
 Environment=BACKUP_DIR=/var/lib/beandb/backups
 ExecStart=/usr/bin/node build
 Restart=on-failure
+RestartSec=3
+TimeoutStopSec=20
+
+# Rechte beschneiden. Nur was auch in einem unprivilegierten LXC ohne Nesting funktioniert.
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
 
 [Install]
 WantedBy=multi-user.target

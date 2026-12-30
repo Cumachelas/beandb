@@ -19,15 +19,15 @@
 		{ href: '/produkte', label: 'Kaffees', icon: Coffee, match: /^\/produkte/ },
 		{ href: '/bruehen', label: 'Brühen', icon: Plus, match: /^$/ },
 		{ href: '/rezepte', label: 'Rezepte', icon: BookOpen, match: /^\/rezepte/ },
-		{ href: '/mehr', label: 'Mehr', icon: Menu, match: /^\/(mehr|hersteller|geraete|konto|nutzer|einstellungen|statistik|bruehungen|suche)/ }
+		{ href: '/mehr', label: 'Mehr', icon: Menu, match: /^\/(mehr|hersteller|geraete|pflege|wasser|verkostung|konto|nutzer|system|einstellungen|statistik|rueckblick|bruehungen|suche)/ }
 	];
 	// Am grossen Bildschirm ist Platz für alles
 	const wide = [
 		items[0]!, items[1]!, items[3]!,
 		{ href: '/bruehungen', label: 'Brühungen', icon: History, match: /^\/bruehungen/ },
-		{ href: '/statistik', label: 'Statistik', icon: ChartColumn, match: /^\/statistik/ },
+		{ href: '/statistik', label: 'Statistik', icon: ChartColumn, match: /^\/(statistik|rueckblick)/ },
 		{ href: '/suche', label: 'Suche', icon: Search, match: /^\/suche/ },
-		{ href: '/mehr', label: 'Mehr', icon: Menu, match: /^\/(mehr|hersteller|geraete|konto|nutzer|einstellungen)/ }
+		{ href: '/mehr', label: 'Mehr', icon: Menu, match: /^\/(mehr|hersteller|geraete|pflege|wasser|verkostung|konto|nutzer|system|einstellungen)/ }
 	];
 	const path = $derived(page.url.pathname);
 	// Auf Formularseiten sitzt unten der Speichern-Knopf

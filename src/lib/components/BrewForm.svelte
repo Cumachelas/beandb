@@ -21,7 +21,7 @@
 	import ValueFields from './ValueFields.svelte';
 
 	interface Initial {
-		values: BrewValues; bagId: number | null; rating: number | null; balance: number | null; strength: number | null; taste: TasteScores;
+		values: BrewValues; bagId: number | null; rating: number | null; balance: number | null; strength: number | null; uneven: boolean; taste: TasteScores;
 		flavors: string[]; notes: string | null; photoIds: string[]; brewedAt: number | null;
 	}
 	interface Props {
@@ -30,10 +30,12 @@
 		/** Aromen laut Hersteller, als Vorschlag */
 		labelFlavors: string[];
 		settings: Settings;
+		/** Namen eigener Wassermischungen */
+		waters?: string[];
 		/** Nur neue Brühungen haben Timer und Entwurf */
 		draftKey?: string;
 	}
-	let { method, productId, recipeId = null, initial, target, grinders, brewers, bags, labelFlavors, settings, draftKey }: Props = $props();
+	let { method, productId, recipeId = null, initial, target, grinders, brewers, bags, labelFlavors, settings, waters = [], draftKey }: Props = $props();
 
 	const m = $derived(METHODS[method]);
 	const fresh = () => ({
@@ -114,7 +116,7 @@
 
 	<section class="grid gap-5">
 		{@render heading(1, 'Vorbereiten')}
-		<ValueFields {method} bind:values={form.values} bind:newGrinder={form.newGrinder} bind:newBrewer={form.newBrewer} {grinders} {brewers} />
+		<ValueFields {method} bind:values={form.values} bind:newGrinder={form.newGrinder} bind:newBrewer={form.newBrewer} {grinders} {brewers} {waters} />
 		<div>
 			<span class="label" id="packung">Packung</span>
 			{#if form.newBag}
@@ -162,7 +164,10 @@
 	<section class="grid gap-5">
 		{@render heading(3, 'Schmecken')}
 		<RatingInput bind:value={form.rating} />
-		<ScaleInput label="Balance" names={BALANCE} ends={['sauer', 'bitter']} bind:value={form.balance} />
+		<div class="grid gap-2">
+			<ScaleInput label="Balance" names={BALANCE} ends={['sauer', 'bitter']} bind:value={() => form.balance, (v) => { form.balance = v; if (v != null) form.uneven = false; }} />
+			<button type="button" class="chip justify-self-start" aria-pressed={form.uneven} onclick={() => { form.uneven = !form.uneven; if (form.uneven) form.balance = null; }}>Sauer und bitter zugleich</button>
+		</div>
 		<ScaleInput label="Stärke" names={STRENGTH} ends={['wässrig', 'zu stark']} bind:value={form.strength} />
 		<div>
 			<label class="label" for="notiz">Notiz</label>

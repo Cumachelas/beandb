@@ -1,9 +1,10 @@
 import { and, asc, count, desc, eq, getTableColumns, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { ROAST_FOR } from '../coffee.ts';
+import { isoDay as localDay } from '../format.ts';
 import { emptyValues, METHODS, type BrewValues, type MethodId } from '../methods.ts';
 import { db, outer } from './db.ts';
 import { photoIds, setPhotos } from './photos.ts';
-import { bags, brewers, brews, grinders, marks, photos, products, recipes, roasters, users } from './schema.ts';
+import { bags, brewers, brews, careLog, cares, grinders, marks, photos, products, recipes, roasters, users, waters } from './schema.ts';
 import {
 	brewValues, InputError, isoDay, number, oneOf, originList, photoList, required, rowId, scale, tags, tasteScores, text, website
 } from './validate.ts';
@@ -67,6 +68,7 @@ export function getProduct(id: number, userId: number) {
 	const set = new Set(db.select({ kind: marks.kind }).from(marks).where(and(eq(marks.productId, id), eq(marks.userId, userId))).all().map((m) => m.kind));
 	return { ...row, photoIds: photoIds({ productId: id }), bags: listBags(id), favorite: set.has('favorit'), wish: set.has('wunsch') };
 }
+export const getProductUrl = (id: number) => db.select({ url: products.url }).from(products).where(eq(products.id, id)).get()?.url ?? null;
 export type Product = NonNullable<ReturnType<typeof getProduct>>;
 
 export function getRoaster(id: number) {
@@ -97,7 +99,7 @@ const shares = sql`json_extract(${users.settings}, '$.share') = 1`;
 const brewItem = {
 	id: brews.id, method: brews.method, dose: brews.dose, yield: brews.yield, time: brews.time, params: brews.params, grind: brews.grind,
 	grinderId: brews.grinderId, rating: brews.rating, balance: brews.balance, strength: brews.strength, notes: brews.notes, brewedAt: brews.brewedAt,
-	roastDate: bags.roastDate, productId: brews.productId, product: products.name, roaster: roasters.name, userId: brews.userId, by: users.name,
+	uneven: brews.uneven, roastDate: bags.roastDate, frozenAt: bags.frozenAt, thawedAt: bags.thawedAt, productId: brews.productId, product: products.name, roaster: roasters.name, userId: brews.userId, by: users.name,
 	photo: productPhoto(brews.productId)
 };
 export interface BrewFilter { productId?: number; method?: MethodId; rating?: number; q?: string; limit?: number; offset?: number }
@@ -126,7 +128,7 @@ export const listSharedBrews = (userId: number, f: BrewFilter = {}) => brewQuery
 export function getBrew(id: number, userId: number) {
 	const row = db.select({
 		...getTableColumns(brews), product: products.name, roaster: roasters.name, roasterId: products.roasterId, grinder: grinders.name, brewer: brewers.name,
-		recipe: recipes.name, by: users.name, roastDate: bags.roastDate, frozen: bags.frozen, bagPrice: bags.price, bagWeight: bags.weight
+		recipe: recipes.name, by: users.name, roastDate: bags.roastDate, frozenAt: bags.frozenAt, thawedAt: bags.thawedAt, bagPrice: bags.price, bagWeight: bags.weight
 	}).from(brews).innerJoin(products, eq(products.id, brews.productId)).innerJoin(roasters, eq(roasters.id, products.roasterId))
 		.innerJoin(users, eq(users.id, brews.userId)).leftJoin(bags, eq(bags.id, brews.bagId)).leftJoin(brewers, eq(brewers.id, brews.brewerId))
 		.leftJoin(grinders, eq(grinders.id, brews.grinderId)).leftJoin(recipes, eq(recipes.id, brews.recipeId))
@@ -175,7 +177,7 @@ export interface Prefill {
 	/** Gemessene Zeiten vom letzten Mal bzw. Zielzeiten: nur Hinweis, nie als Messwert übernommen */
 	target: { time: number | null; laps: Record<string, number> };
 	last: {
-		id: number; rating: number | null; notes: string | null; brewedAt: number; balance: number | null; strength: number | null;
+		id: number; rating: number | null; notes: string | null; brewedAt: number; balance: number | null; strength: number | null; uneven: boolean;
 		dose: number | null; yield: number | null; time: number | null; grind: string | null; params: BrewValues['params'];
 	} | null;
 }
@@ -224,7 +226,7 @@ export function prefill(userId: number, productId: number, method: MethodId, rec
 		bagId: (open.find((b) => b.id === lastBag) ?? open[0])?.id ?? null,
 		source: recipe ? 'rezept' : base ? 'letzte' : null,
 		last: same ? {
-			id: same.id, rating: same.rating, notes: same.notes, brewedAt: same.brewedAt, balance: same.balance, strength: same.strength,
+			id: same.id, rating: same.rating, notes: same.notes, brewedAt: same.brewedAt, balance: same.balance, strength: same.strength, uneven: same.uneven,
 			dose: same.dose, yield: same.yield, time: same.time, grind: same.grind, params: same.params
 		} : null
 	};
@@ -254,9 +256,14 @@ function resolveGear(method: MethodId, v: BrewValues, p: Obj) {
 
 function bagData(raw: unknown) {
 	const b = (typeof raw === 'object' && raw !== null ? raw : {}) as Obj;
+	const roastDate = isoDay(b.roastDate, 'Röstdatum');
+	const frozenAt = isoDay(b.frozenAt, 'Eingefroren am');
+	const thawedAt = frozenAt ? isoDay(b.thawedAt, 'Aufgetaut am') : null;
+	if (roastDate && frozenAt && frozenAt < roastDate) throw new InputError('Eingefroren vor dem Rösten? Prüfe die Daten.');
+	if (frozenAt && thawedAt && thawedAt < frozenAt) throw new InputError('Aufgetaut vor dem Einfrieren? Prüfe die Daten.');
 	return {
-		roastDate: isoDay(b.roastDate, 'Röstdatum'), weight: number(b.weight, 'Inhalt', 1, 50_000), price: number(b.price, 'Preis', 0, 10_000),
-		frozen: b.frozen === true, notes: text(b.notes, 'Notiz', 500)
+		roastDate, frozenAt, thawedAt, weight: number(b.weight, 'Inhalt', 1, 50_000), price: number(b.price, 'Preis', 0, 10_000),
+		notes: text(b.notes, 'Notiz', 500)
 	};
 }
 const hasBag = (b: ReturnType<typeof bagData>) => b.roastDate != null || b.weight != null || b.price != null;
@@ -305,6 +312,16 @@ export function saveBag(productId: number, p: Obj, id?: number) {
 		// Gekauft, also kein Wunsch mehr
 		db.delete(marks).where(and(eq(marks.productId, productId), eq(marks.kind, 'wunsch'))).run();
 	}
+}
+/** Heute ein- oder auftauen */
+export function freezeBag(id: number, on: boolean) {
+	const b = db.select().from(bags).where(eq(bags.id, id)).get();
+	if (!b) return;
+	const today = localDay(Date.now());
+	// Am selben Tag wieder rausgenommen: war nie richtig drin
+	if (!on) db.update(bags).set(b.frozenAt === today ? { frozenAt: null, thawedAt: null } : { thawedAt: today }).where(eq(bags.id, id)).run();
+	else if (b.thawedAt) throw new InputError('Schon einmal aufgetaut. Nochmal einfrieren schadet dem Kaffee.');
+	else db.update(bags).set({ frozenAt: today, thawedAt: null }).where(eq(bags.id, id)).run();
 }
 export const finishBag = (id: number, done: boolean) =>
 	db.update(bags).set({ finishedAt: done ? Date.now() : null }).where(eq(bags.id, id)).run();
@@ -367,8 +384,9 @@ export async function saveBrew(userId: number, method: MethodId, p: Obj, id?: nu
 	const pics = photoList(p.photoIds);
 	const recipeId = rowId(p.recipeId);
 	const clientKey = text(p.clientKey, 'Schlüssel', 64);
+	const uneven = p.uneven === true;
 	const data = {
-		rating: scale(p.rating, 1, 5), balance: scale(p.balance, -2, 2), strength: scale(p.strength, -2, 2), taste: tasteScores(p.taste),
+		rating: scale(p.rating, 1, 5), uneven, balance: uneven ? null : scale(p.balance, -2, 2), strength: scale(p.strength, -2, 2), taste: tasteScores(p.taste),
 		flavors: tags(p.flavors, 'Aromen'), notes: text(p.notes, 'Notiz', 2000)
 	};
 	const newBag = p.newBag ? bagData(p.newBag) : null;
@@ -466,5 +484,6 @@ export function exportBrews(userId: number) {
 }
 export const exportShared = () => ({
 	roasters: db.select().from(roasters).all(), products: db.select().from(products).all(), bags: db.select().from(bags).all(),
-	recipes: db.select().from(recipes).all(), grinders: db.select().from(grinders).all(), brewers: db.select().from(brewers).all()
+	recipes: db.select().from(recipes).all(), grinders: db.select().from(grinders).all(), brewers: db.select().from(brewers).all(), waters: db.select().from(waters).all(),
+	cares: db.select().from(cares).all(), careLog: db.select().from(careLog).all()
 });

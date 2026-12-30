@@ -2,7 +2,10 @@
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import Check from '@lucide/svelte/icons/check';
 	import Flame from '@lucide/svelte/icons/flame';
+	import Package from '@lucide/svelte/icons/package';
+	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import Search from '@lucide/svelte/icons/search';
+	import ActionForm from '#lib/components/ActionForm.svelte';
 	import BrewRow from '#lib/components/BrewRow.svelte';
 	import Btn from '#lib/components/Btn.svelte';
 	import CoffeeArt from '#lib/components/CoffeeArt.svelte';
@@ -80,6 +83,18 @@
 					</a></li>
 				{/each}
 			</ol>
+		</section>
+	{/if}
+
+	{#if data.due.length || data.low.length}
+		<section class="panel rows overflow-hidden" aria-label="Zu tun">
+			{#each data.low as p (p.id)}
+				<div class="flex min-h-16 items-center gap-3 px-4 py-2"><Package size={22} strokeWidth={2.5} class="shrink-0" /><a href="/produkte/{p.id}" class="min-w-0 flex-1"><span class="block truncate font-extrabold">{p.name}</span><span class="text-sm text-muted-foreground">{p.left ? `Nur noch ${p.left} g` : 'Rechnerisch leer'}</span></a>{#if p.url}<Btn size="sm" href={p.url} target="_blank" rel="noreferrer">Zum Shop</Btn>{/if}</div>
+			{/each}
+			{#each data.due as c (c.id)}
+				<div class="flex min-h-16 items-center gap-3 px-4 py-2"><Sparkles size={22} strokeWidth={2.5} class="shrink-0" /><a href="/pflege" class="min-w-0 flex-1"><span class="block font-extrabold">{c.name}</span><span class="text-sm text-muted-foreground">{c.gear}, {c.label.charAt(0).toLowerCase() + c.label.slice(1)}</span></a>
+					<ActionForm action="?/erledigt" class="" done="Erledigt"><input type="hidden" name="id" value={c.id} /><Btn type="submit" size="sm" aria-label="{c.name} erledigt">Erledigt</Btn></ActionForm></div>
+			{/each}
 		</section>
 	{/if}
 

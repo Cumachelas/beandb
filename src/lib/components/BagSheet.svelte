@@ -5,16 +5,22 @@
 	import BagFields, { emptyBag, type BagDraft } from './BagFields.svelte';
 	import Btn from './Btn.svelte';
 	import Drawer from './Drawer.svelte';
-	import { Switch } from '@neobr/svelte/switch';
 
-	let { open = $bindable(), bag }: { open: boolean; bag: Bag | null } = $props();
+	interface Props {
+		open: boolean; bag: Bag | null;
+		/** Vorherige Packung: Inhalt und Preis sind beim Nachkaufen meist gleich */
+		last?: Bag;
+		/** Tage bis zum Trinkfenster, der beste Moment zum Einfrieren */
+		ready: number;
+	}
+	let { open = $bindable(), bag, last, ready }: Props = $props();
 	let draft = $state<BagDraft>(emptyBag());
 	let error = $state('');
 	let sure = $state(false);
 
 	$effect(() => {
 		if (!open) return;
-		draft = bag ? { roastDate: bag.roastDate, weight: bag.weight, price: bag.price, frozen: bag.frozen, notes: bag.notes } : emptyBag();
+		draft = bag ? { roastDate: bag.roastDate, weight: bag.weight, price: bag.price, frozenAt: bag.frozenAt, thawedAt: bag.thawedAt, notes: bag.notes } : { ...emptyBag(), weight: last?.weight ?? null, price: last?.price ?? null };
 		error = '';
 		sure = false;
 	});
@@ -33,7 +39,14 @@
 	<form method="POST" action="?/packung" class="grid gap-5" {@attach enhance(({ formData }) => { formData.set('payload', JSON.stringify($state.snapshot(draft))); return send('Packung gespeichert')(); })}>
 		{#if bag}<input type="hidden" name="id" value={bag.id} />{/if}
 		<BagFields bind:bag={draft} />
-		<div class="flex min-h-11 items-center justify-between gap-3"><span class="font-semibold" id="gefroren">Eingefroren</span><Switch bind:checked={draft.frozen} aria-labelledby="gefroren" class="h-8 w-14 [&>span]:size-5" /></div>
+		<div>
+			<div class="grid grid-cols-2 gap-3">
+				<div><label class="label" for="ein">Eingefroren am</label><input id="ein" type="date" class="field" value={draft.frozenAt ?? ''} onchange={(e) => { draft.frozenAt = e.currentTarget.value || null; if (!draft.frozenAt) draft.thawedAt = null; }} /></div>
+				{#if draft.frozenAt}<div><label class="label" for="auf">Aufgetaut am</label><input id="auf" type="date" class="field" min={draft.frozenAt} value={draft.thawedAt ?? ''} onchange={(e) => (draft.thawedAt = e.currentTarget.value || null)} /></div>{/if}
+			</div>
+			<p class="hint mt-1.5">Im Gefrierfach altert er nicht. Am besten luftdicht einfrieren, wenn er ausgeruht ist, hier etwa {ready} Tage nach der Röstung.</p>
+		</div>
+		<div><label class="label" for="packungsnotiz">Notiz</label><input id="packungsnotiz" class="field" maxlength="500" autocomplete="off" value={draft.notes ?? ''} oninput={(e) => (draft.notes = e.currentTarget.value || null)} /></div>
 		{#if error}<p role="alert" class="font-semibold text-cherry">{error}</p>{/if}
 		<Btn type="submit" variant="default" size="lg">Speichern</Btn>
 	</form>

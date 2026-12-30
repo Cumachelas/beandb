@@ -1,6 +1,6 @@
 <script lang="ts" module>
-	export interface BagDraft { roastDate: string | null; weight: number | null; price: number | null; frozen: boolean; notes?: string | null }
-	export const emptyBag = (): BagDraft => ({ roastDate: null, weight: null, price: null, frozen: false, notes: null });
+	export interface BagDraft { roastDate: string | null; weight: number | null; price: number | null; frozenAt?: string | null; thawedAt?: string | null; notes?: string | null }
+	export const emptyBag = (): BagDraft => ({ roastDate: null, weight: null, price: null, frozenAt: null, thawedAt: null, notes: null });
 </script>
 
 <script lang="ts">

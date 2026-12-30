@@ -2,12 +2,14 @@
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import Heart from '@lucide/svelte/icons/heart';
+	import Snowflake from '@lucide/svelte/icons/snowflake';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { Sticker } from '@neobr/svelte/sticker';
 	import { enhance } from '$app/forms';
 	import { advice } from '#lib/advice.ts';
-	import { originText, processText, roastForName, roastName } from '#lib/coffee.ts';
+	import { originText, processText, restDays, roastForName, roastName } from '#lib/coffee.ts';
+	import ActionForm from '#lib/components/ActionForm.svelte';
 	import BagSheet from '#lib/components/BagSheet.svelte';
 	import BrewRow from '#lib/components/BrewRow.svelte';
 	import Btn from '#lib/components/Btn.svelte';
@@ -20,7 +22,7 @@
 	import RecipeRow from '#lib/components/RecipeRow.svelte';
 	import RoastScale from '#lib/components/RoastScale.svelte';
 	import Stars from '#lib/components/Stars.svelte';
-	import { beanAge, isoDate, num } from '#lib/format.ts';
+	import { beanAge, francs, isoDate, num } from '#lib/format.ts';
 	import type { MethodId } from '#lib/methods.ts';
 	import type { Bag } from '#lib/server/repo.ts';
 
@@ -81,25 +83,26 @@
 	</section>
 
 	<section>
-		<div class="mb-3 flex items-center justify-between"><h2>Packungen</h2><Btn size="sm" onclick={() => edit(null)}><Plus size={18} strokeWidth={3} /> Packung</Btn></div>
+		<div class="mb-3 flex items-center justify-between"><h2>Packungen</h2><Btn size="sm" onclick={() => edit(null)}><Plus size={18} strokeWidth={3} /> {p.bags.length ? 'Nachgekauft' : 'Packung'}</Btn></div>
 		{#if openBags.length}
 			<ul class="grid gap-3">
 				{#each openBags as b (b.id)}
-					{const age = $derived(beanAge(b.roastDate, Date.now()))}
+					{const age = $derived(beanAge(b, Date.now()))}
 					{const left = $derived(b.weight ? Math.max(0, b.weight - b.used) : null)}
 					<li class="panel p-4">
 						<div class="flex items-start justify-between gap-3">
 							<div>
 								<p class="text-lg font-extrabold">{b.roastDate ? `Geröstet ${isoDate(b.roastDate)}` : 'Ohne Röstdatum'}</p>
-								<p class="text-muted-foreground">{[age != null ? (age === 0 ? 'heute' : age === 1 ? '1 Tag alt' : `${age} Tage alt`) : '', b.weight ? `${num(b.weight)} g` : '', b.price != null ? `Fr. ${b.price.toFixed(2)}` : ''].filter(Boolean).join(', ')}</p>
+								<p class="text-muted-foreground">{[age != null ? (age === 0 ? 'heute' : age === 1 ? '1 Tag alt' : `${age} Tage alt`) : '', b.weight ? `${num(b.weight)} g` : '', b.price != null ? francs(b.price) : '', b.frozenAt ? (b.thawedAt ? `war eingefroren bis ${isoDate(b.thawedAt)}` : `im Gefrierfach seit ${isoDate(b.frozenAt)}`) : ''].filter(Boolean).join(', ')}</p>
 							</div>
-							<Fresh roastDate={b.roastDate} frozen={b.frozen} roastFor={p.roastFor} roast={p.roast} />
+							<Fresh bag={b} roastFor={p.roastFor} roast={p.roast} />
 						</div>
 						{#if left != null && b.weight}
 							<div class="mt-3 h-4 overflow-hidden rounded-full border-2 border-foreground"><div class="h-full bg-foreground" style="width: {(left / b.weight) * 100}%"></div></div>
-							<p class="figures mt-1.5 text-sm font-semibold">noch {num(Math.round(left))} g{b.brewCount && b.used ? `, reicht für etwa ${Math.floor(left / (b.used / b.brewCount))} Brühungen` : ''}</p>
+							<p class="figures mt-1.5 text-sm font-semibold">{left < 1 ? 'Rechnerisch leer' : `noch ${num(Math.round(left))} g`}{left >= 1 && b.brewCount && b.used ? `, reicht für etwa ${Math.floor(left / (b.used / b.brewCount))} Brühungen` : ''}</p>
 						{/if}
-						<div class="mt-3 flex gap-2">
+						<div class="mt-3 flex flex-wrap gap-2">
+							{#if !b.thawedAt}<ActionForm action="?/gefrieren" class="" done={b.frozenAt ? 'Aufgetaut' : 'Eingefroren'}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="rein" value={b.frozenAt ? '0' : '1'} /><Btn size="sm" type="submit"><Snowflake size={17} strokeWidth={2.75} /> {b.frozenAt ? 'Auftauen' : 'Einfrieren'}</Btn></ActionForm>{/if}
 							<form method="POST" action="?/leer" {@attach enhance()}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="leer" value="1" /><Btn size="sm" type="submit">Ist leer</Btn></form>
 							<Btn size="sm" variant="ghost" onclick={() => edit(b)}>Bearbeiten</Btn>
 						</div>
@@ -156,4 +159,4 @@
 	</div>
 </div>
 
-<BagSheet bind:open={sheet.open} bag={sheet.bag} />
+<BagSheet bind:open={sheet.open} bag={sheet.bag} last={p.bags[0]} ready={restDays(p.roastFor, p.roast)} />

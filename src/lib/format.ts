@@ -52,11 +52,30 @@ export function ago(ms: number, now = Date.now()): string {
 	return d < 14 ? `vor ${d} Tagen` : date(ms);
 }
 
-/** Bohnenalter in Tagen am Brühtag. roastDate ist JJJJ-MM-TT */
-export function beanAge(roastDate: string | null, brewedAt: number): number | null {
-	if (!roastDate) return null;
-	const b = new Date(brewedAt);
-	const d = Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.parse(roastDate)) / DAY);
+/** Kalendertag in Ortszeit als JJJJ-MM-TT */
+export function isoDay(ms: number): string {
+	const d = new Date(ms);
+	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** Röst- und Gefriertage einer Packung, alle als JJJJ-MM-TT */
+export interface Shelf { roastDate: string | null; frozenAt?: string | null; thawedAt?: string | null }
+
+export function isFrozen(b: Shelf, at: number): boolean {
+	const today = isoDay(at);
+	return !!b.frozenAt && b.frozenAt <= today && !(b.thawedAt && b.thawedAt <= today);
+}
+
+/** Bohnenalter in Tagen am Brühtag. Die Zeit im Gefrierfach zählt nicht mit. */
+export function beanAge(b: Shelf, at: number): number | null {
+	if (!b.roastDate) return null;
+	const today = Date.parse(isoDay(at));
+	let d = today - Date.parse(b.roastDate);
+	if (b.frozenAt) {
+		const from = Math.max(Date.parse(b.frozenAt), Date.parse(b.roastDate));
+		d -= Math.max(0, Math.min(today, b.thawedAt ? Date.parse(b.thawedAt) : today) - from);
+	}
+	d = Math.round(d / DAY);
 	return Number.isFinite(d) && d >= 0 ? d : null;
 }
 
@@ -83,3 +102,6 @@ export function shortDate(ms: number): string {
 	const d = new Date(ms);
 	return ago(ms) === 'heute' ? 'heute' : `${d.getDate()}.${d.getMonth() + 1}.`;
 }
+
+/** Mit geschütztem Leerzeichen, damit „Fr.“ nicht allein am Zeilenende steht */
+export const francs = (n: number) => `Fr.\u00a0${n.toFixed(2)}`;

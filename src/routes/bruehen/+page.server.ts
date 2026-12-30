@@ -6,6 +6,7 @@ import { guard } from '#lib/server/action.ts';
 import {
 	getOwnBrew, getProduct, getRecipe, listBrewers, listBrews, listGrinders, listProducts, listRecipes, pickValues, prefill, saveBrew, type Prefill
 } from '#lib/server/repo.ts';
+import { listWaters } from '#lib/server/water.ts';
 import { InputError, parsePayload } from '#lib/server/validate.ts';
 
 const idParam = (url: URL, key: string) => {
@@ -66,6 +67,7 @@ export const load = ({ url, locals }) => {
 		classics: CLASSICS.filter((c) => c.method === wanted).map((c) => ({ slug: c.slug, name: c.name, by: c.by, method: c.method, dose: c.values.dose, yield: c.values.yield, time: c.values.time, params: c.values.params })),
 		grinders: listGrinders(),
 		brewers: listBrewers(wanted),
+		waters: listWaters().map((w) => w.name),
 		bags: product.bags,
 		flavors: product.flavors,
 		prefill: filled,

@@ -1,25 +1,18 @@
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { redirect } from '@sveltejs/kit';
-import { backupDue, runBackup } from '../scripts/backup-run.js';
 import { readSession } from '#lib/server/auth.ts';
+import { nightly } from '#lib/server/backup.ts';
 import { sqlite } from '#lib/server/db.ts';
-import { cleanupPhotos } from '#lib/server/photos.ts';
-
-async function nightly() {
-	try {
-		if (!backupDue()) return;
-		const { target } = await runBackup(sqlite);
-		await cleanupPhotos();
-		console.log(`Backup geschrieben: ${target}`);
-	} catch (e) {
-		console.error('Backup fehlgeschlagen:', e);
-	}
-}
 
 export const init: ServerInit = () => {
 	if (process.env.NODE_ENV !== 'production') return;
 	void nightly();
 	setInterval(nightly, 15 * 60_000).unref();
+	// Nach den letzten Anfragen sauber schliessen, dann ist die Datenbank eine einzelne vollständige Datei
+	process.on('sveltekit:shutdown', () => {
+		sqlite.pragma('optimize');
+		sqlite.close();
+	});
 };
 
 const PUBLIC = new Set(['/login', '/healthz']);
@@ -38,5 +31,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	response.headers.set('x-content-type-options', 'nosniff');
 	response.headers.set('x-frame-options', 'DENY');
 	response.headers.set('referrer-policy', 'same-origin');
+	response.headers.set('cross-origin-opener-policy', 'same-origin');
+	response.headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
 	return response;
 };

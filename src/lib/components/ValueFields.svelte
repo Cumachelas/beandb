@@ -11,8 +11,9 @@
 		method: MethodId; values: BrewValues; grinders: Grinder[]; brewers: Brewer[]; newGrinder: string; newBrewer: string;
 		/** Rezepte zeigen auch Felder, die sonst erst nach dem Brühen kommen */
 		all?: boolean;
+		waters?: string[];
 	}
-	let { method, values = $bindable(), grinders, brewers, newGrinder = $bindable(), newBrewer = $bindable(), all = false }: Props = $props();
+	let { method, values = $bindable(), grinders, brewers, newGrinder = $bindable(), newBrewer = $bindable(), all = false, waters = [] }: Props = $props();
 
 	const m = $derived(METHODS[method]);
 	const id = $props.id();
@@ -83,6 +84,6 @@
 
 <GearPicker label="Mühle" placeholder="z. B. Comandante C40" items={grinders} bind:value={values.grinderId} bind:fresh={newGrinder} />
 
-<FieldGrid {fields} bind:params={values.params} />
+<FieldGrid {fields} {waters} bind:params={values.params} />
 
 <GearPicker label={byYield ? 'Maschine' : 'Gerät'} placeholder={byYield ? 'z. B. Linea Micra' : 'z. B. V60 Keramik weiss'} items={brewers} bind:value={values.brewerId} bind:fresh={newBrewer} />

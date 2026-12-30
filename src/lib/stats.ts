@@ -105,3 +105,39 @@ export function week(times: number[], now = Date.now()): { label: string; count:
 	});
 }
 
+
+/** Ein Jahr auf einen Blick */
+export function yearRecap(all: StatBrew[], year: number) {
+	const from = new Date(year, 0, 1).getTime();
+	const to = new Date(year + 1, 0, 1).getTime();
+	const list = all.filter((b) => b.brewedAt >= from && b.brewedAt < to);
+	if (!list.length) return null;
+	const before = new Set(all.filter((b) => b.brewedAt < from).map((b) => b.productId));
+	const s = summarize(list, null, Math.min(Date.now(), to - 1));
+	const top = <T>(values: T[]): { value: T; count: number } => {
+		const n = new Map<T, number>();
+		for (const v of values) n.set(v, (n.get(v) ?? 0) + 1);
+		const [value, count] = [...n].sort((a, b) => b[1] - a[1])[0]!;
+		return { value, count };
+	};
+	const months = Array.from({ length: 12 }, (_, m) => list.filter((b) => new Date(b.brewedAt).getMonth() === m).length);
+	const priced = list.filter((b) => b.pricePerGram != null && b.dose);
+	const product = top(list.map((b) => b.productId));
+	// Längste Serie im Jahr
+	const days = [...new Set(list.map((b) => startOfDay(b.brewedAt)))].sort((a, b) => a - b);
+	let run = 0, longest = 0;
+	for (let i = 0; i < days.length; i++) {
+		run = i && plusDays(days[i - 1]!, 1) === days[i] ? run + 1 : 1;
+		longest = Math.max(longest, run);
+	}
+	return {
+		year, count: list.length, grams: s.grams, activeDays: days.length, longest, months, products: s.products,
+		discovered: new Set(list.map((b) => b.productId).filter((id) => !before.has(id))).size,
+		spent: priced.length ? priced.reduce((sum, b) => sum + b.dose! * b.pricePerGram!, 0) : null, pricedCount: priced.length,
+		product: { ...list.find((b) => b.productId === product.value)!, count: product.count },
+		best: s.best.find((p) => p.count >= 2) ?? s.best[0] ?? null,
+		method: s.methods[0]!, roaster: s.roasters[0]!, country: s.countries[0] ?? null,
+		weekday: top(list.map((b) => new Date(b.brewedAt).getDay())).value, hour: top(list.map((b) => new Date(b.brewedAt).getHours())).value
+	};
+}
+export type Recap = NonNullable<ReturnType<typeof yearRecap>>;

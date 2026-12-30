@@ -6,4 +6,4 @@
 </script>
 
 <Header title="Neuer Kaffee" back="/produkte" />
-<ProductForm roasters={data.roasters} roaster={data.roaster} label={data.thenBrew ? 'Speichern und brühen' : 'Kaffee speichern'} />
+<ProductForm roasters={data.roasters} roaster={data.roaster} link={data.link} label={data.thenBrew ? 'Speichern und brühen' : 'Kaffee speichern'} />

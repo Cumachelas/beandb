@@ -22,7 +22,7 @@ export const TASTE: { key: keyof TasteScores; label: string }[] = [
 
 export interface Tip { title: string; text: string }
 
-interface Brewed { balance: Balance; strength: Strength; dose: number | null; yield: number | null; time: number | null; params: Params }
+interface Brewed { uneven?: boolean; balance: Balance; strength: Strength; dose: number | null; yield: number | null; time: number | null; params: Params }
 
 /**
  * Was beim nächsten Mal ändern? Sauer heisst meist unterextrahiert, bitter überextrahiert.
@@ -36,7 +36,18 @@ export function advice(method: MethodId, b: Brewed): Tip[] {
 	const temp = typeof b.params.temp === 'number' ? b.params.temp : null;
 	const water = typeof b.params.water === 'number' ? b.params.water : null;
 
-	if (balance != null && balance < 0) {
+	// Beides zugleich heisst: Ein Teil des Kaffees bekam zu viel Wasser, ein anderer zu wenig. Der Mahlgrad hilft da nicht.
+	if (b.uneven) {
+		if (espresso) {
+			tips.push({ title: 'Sieb sauberer vorbereiten', text: 'Sauer und bitter zugleich heisst meist: Das Wasser hat sich einen Kanal gesucht. Klumpen auflösen, gleichmässig verteilen, gerade tampen.' });
+			tips.push({ title: 'Mahlgrad vorerst lassen', text: 'Erst wenn zwei Shots gleich laufen, sagt die Zeit etwas über den Mahlgrad aus.' });
+		} else if (method === 'moka') {
+			tips.push({ title: 'Trichter gleichmässig füllen', text: 'Locker bis zum Rand, glatt streichen, nicht andrücken. Sonst sucht sich das Wasser einen Kanal.' });
+		} else {
+			tips.push({ title: 'Alles gleichmässig benetzen', text: 'Sauer und bitter zugleich heisst meist: ungleichmässig durchflossen. Beim Bloom rühren oder schwenken, dann ruhig aufgiessen.' });
+			tips.push({ title: 'Kaffeebett eben halten', text: 'Nach dem letzten Aufguss leicht schwenken, damit nichts am Rand hängen bleibt.' });
+		}
+	} else if (balance != null && balance < 0) {
 		if (method === 'moka') {
 			tips.push({ title: 'Hitze runter', text: 'Langsamer brühen lassen, dann löst das Wasser mehr. Danach etwas feiner mahlen.' });
 		} else {

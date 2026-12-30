@@ -1,6 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 import { guard } from '#lib/server/action.ts';
-import { deleteBag, deleteProduct, finishBag, getProduct, listBrews, listRecipes, listSharedBrews, saveBag, toggleMark } from '#lib/server/repo.ts';
+import { deleteBag, deleteProduct, finishBag, freezeBag, getProduct, listBrews, listRecipes, listSharedBrews, saveBag, toggleMark } from '#lib/server/repo.ts';
 import { InputError, parsePayload } from '#lib/server/validate.ts';
 
 export const load = ({ params, locals }) => {
@@ -30,6 +30,11 @@ export const actions = {
 	packung: async ({ params, request, locals }) => {
 		const form = await request.formData();
 		const r = await guard(() => saveBag(params.id, parsePayload(form), form.get('id') ? ownBag(form, params.id, locals.user!.id) : undefined));
+		return r.ok ? { saved: true } : r.failure;
+	},
+	gefrieren: async ({ params, request, locals }) => {
+		const form = await request.formData();
+		const r = await guard(() => freezeBag(ownBag(form, params.id, locals.user!.id), form.get('rein') === '1'));
 		return r.ok ? { saved: true } : r.failure;
 	},
 	leer: async ({ params, request, locals }) => {

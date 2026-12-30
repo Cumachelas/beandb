@@ -52,7 +52,7 @@
 				<a href={link({ produkt: p.id })} class="flex items-center gap-3 p-2.5 active:bg-muted">
 					<CoffeeArt photo={p.photo} id={p.id} roaster={p.roaster} name={p.name} class="size-16 shrink-0 rounded-brutalist border-2 border-foreground" />
 					<span class="min-w-0 flex-1"><span class="block truncate text-lg leading-tight font-extrabold">{p.name}</span><span class="block truncate text-sm text-muted-foreground">{p.roaster}</span>
-						{#if p.bag}<span class="mt-0.5 block"><Fresh roastDate={p.bag.roastDate} frozen={p.bag.frozen} roastFor={p.roastFor} roast={p.roast} /></span>{/if}</span>
+						{#if p.bag}<span class="mt-0.5 block"><Fresh bag={p.bag} roastFor={p.roastFor} roast={p.roast} /></span>{/if}</span>
 				</a>
 			{/each}
 		</div>
@@ -82,9 +82,9 @@
 		<Tips tips={data.tips} title="Nach dem letzten Mal" />
 	</div>
 	{#key data.key}
-		<BrewForm method={data.method} productId={data.product.id} recipeId={data.recipeId} grinders={data.grinders} brewers={data.brewers} bags={data.bags} labelFlavors={data.flavors} settings={user.settings}
+		<BrewForm method={data.method} productId={data.product.id} recipeId={data.recipeId} grinders={data.grinders} brewers={data.brewers} bags={data.bags} labelFlavors={data.flavors} settings={user.settings} waters={data.waters}
 			target={data.prefill.target} draftKey="beandb:brueh2:{user.id}:{data.key}"
-			initial={{ values: data.prefill.values, bagId: data.prefill.bagId, rating: null, balance: null, strength: null, taste: {}, flavors: [], notes: null, photoIds: [], brewedAt: null }} />
+			initial={{ values: data.prefill.values, bagId: data.prefill.bagId, rating: null, balance: null, strength: null, uneven: false, taste: {}, flavors: [], notes: null, photoIds: [], brewedAt: null }} />
 	{/key}
 	<Drawer bind:open={recipesOpen} title="Rezept wählen">
 		<div class="grid gap-6">

@@ -40,7 +40,7 @@
 							<td class="px-2.5 {changed(i, (x) => x.dose) ? 'font-black text-cherry' : ''}">{num(b.dose) || '–'}</td>
 							<td class="px-2.5 {changed(i, out) ? 'font-black text-cherry' : ''}">{num(out(b)) || '–'}</td>
 							<td class="px-2.5">{time(b.time) || '–'}</td>
-							<td class="px-2.5">{[balanceText(b.balance)?.toLowerCase(), b.rating ? `${b.rating}★` : ''].filter(Boolean).join(' ') || '–'}</td>
+							<td class="px-2.5">{[b.uneven ? 'beides' : balanceText(b.balance)?.toLowerCase(), b.rating ? `${b.rating}★` : ''].filter(Boolean).join(' ') || '–'}</td>
 						</tr>
 					{/each}
 				</tbody>

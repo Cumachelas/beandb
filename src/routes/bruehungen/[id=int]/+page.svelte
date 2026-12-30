@@ -1,5 +1,6 @@
 <script lang="ts">
 	import BookOpen from '@lucide/svelte/icons/book-open';
+	import GitCompareArrows from '@lucide/svelte/icons/git-compare-arrows';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import RotateCw from '@lucide/svelte/icons/rotate-cw';
 	import Star from '@lucide/svelte/icons/star';
@@ -12,18 +13,20 @@
 	import Gallery from '#lib/components/Gallery.svelte';
 	import Header from '#lib/components/Header.svelte';
 	import MethodBadge from '#lib/components/MethodBadge.svelte';
+	import ShareButton from '#lib/components/ShareButton.svelte';
 	import Stars from '#lib/components/Stars.svelte';
 	import TasteChart from '#lib/components/TasteChart.svelte';
 	import Tips from '#lib/components/Tips.svelte';
 	import ValueList from '#lib/components/ValueList.svelte';
-	import { beanAge, dateTime, num, time } from '#lib/format.ts';
+	import { beanAge, dateTime, francs, num, time } from '#lib/format.ts';
 	import { METHODS } from '#lib/methods.ts';
+	import { shareText } from '#lib/values.ts';
 
 	let { data } = $props();
 	const b = $derived(data.brew);
-	const age = $derived(beanAge(b.roastDate, b.brewedAt));
+	const age = $derived(beanAge(b, b.brewedAt));
 	const cost = $derived(b.bagPrice != null && b.bagWeight && b.dose ? (b.bagPrice / b.bagWeight) * b.dose : null);
-	const verdict = $derived([balanceText(b.balance), strengthText(b.strength) && `Stärke: ${strengthText(b.strength)!.toLowerCase()}`].filter(Boolean));
+	const verdict = $derived([b.uneven ? 'Sauer und bitter zugleich' : balanceText(b.balance), strengthText(b.strength) && `Stärke: ${strengthText(b.strength)!.toLowerCase()}`].filter(Boolean));
 
 	/** Was war anders als beim Mal davor? */
 	const diff = $derived.by(() => {
@@ -48,7 +51,7 @@
 	<a href="/produkte/{b.productId}" class="panel lift flex items-center gap-3 overflow-hidden">
 		<CoffeeArt photo={data.product.photo} id={b.productId} roaster={b.roaster} name={b.product} class="size-20 shrink-0 border-r-2 border-foreground" />
 		<span class="min-w-0 flex-1 py-2 pr-3"><span class="block truncate text-lg font-extrabold">{b.product}</span><span class="block truncate text-sm text-muted-foreground">{b.roaster}</span>
-			{#if age != null}<span class="mt-1 flex flex-wrap items-center gap-2 text-sm"><span class="figures">{age === 1 ? '1 Tag' : `${age} Tage`} nach Röstung</span><Fresh roastDate={b.roastDate} roastFor={data.product.roastFor} roast={data.product.roast} at={b.brewedAt} /></span>{/if}</span>
+			{#if age != null}<span class="mt-1 flex flex-wrap items-center gap-2 text-sm"><span class="figures">{age === 1 ? '1 Tag' : `${age} Tage`} nach Röstung{b.frozenAt ? ', ohne Gefrierzeit' : ''}</span><Fresh bag={b} roastFor={data.product.roastFor} roast={data.product.roast} at={b.brewedAt} /></span>{/if}</span>
 	</a>
 
 	<section class="grid gap-3">
@@ -63,7 +66,7 @@
 	</section>
 
 	<ValueList method={b.method} values={b} grinder={b.grinder} brewer={b.brewer} />
-	{#if cost != null}<p class="hint -mt-4">Bohnen für Fr. {cost.toFixed(2)}.</p>{/if}
+	{#if cost != null}<p class="hint -mt-4">Bohnen für {francs(cost)}.</p>{/if}
 
 	{#if data.before && diff.length}
 		<section class="panel p-4"><h2 class="mb-2">Anders als davor</h2><ul class="figures grid gap-1 font-semibold">{#each diff as d (d)}<li>{d}</li>{/each}</ul>
@@ -84,6 +87,8 @@
 		</div>
 		<div class="flex flex-wrap gap-3 border-t-2 border-border pt-6">
 			<Btn href="/bruehungen/{b.id}/bearbeiten"><Pencil size={18} strokeWidth={2.75} /> Bearbeiten</Btn>
+			<Btn href="/bruehungen/vergleich?a={b.id}"><GitCompareArrows size={18} strokeWidth={2.75} /> Vergleichen</Btn>
+			<ShareButton title={b.product} text={shareText({ title: `${b.product}, ${b.roaster}`, method: b.method, values: b, grinder: b.grinder, brewer: b.brewer, notes: b.notes, verdict: [[b.rating ? `${b.rating} von 5 Sternen` : '', ...verdict].filter(Boolean).join('. ')] })} />
 			<ConfirmButton variant="ghost" title="Brühung löschen?" text="Werte, Bewertung und Fotos sind danach weg.">Löschen</ConfirmButton>
 		</div>
 	{/if}

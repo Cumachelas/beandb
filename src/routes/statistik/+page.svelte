@@ -5,7 +5,7 @@
 	import HBars from '#lib/components/HBars.svelte';
 	import Header from '#lib/components/Header.svelte';
 	import MethodBadge from '#lib/components/MethodBadge.svelte';
-	import { num } from '#lib/format.ts';
+	import { francs, num } from '#lib/format.ts';
 	import { METHODS, type MethodId } from '#lib/methods.ts';
 
 	let { data } = $props();
@@ -18,13 +18,30 @@
 		['Bohnen verbraucht', kilos],
 		['Sorten', String(s.products)],
 		['Ø Bewertung', one(s.rating)],
-		['Pro Brühung', s.perCup == null ? '–' : `Fr. ${s.perCup.toFixed(2)}`],
+		['Pro Brühung', s.perCup == null ? '–' : francs(s.perCup)],
 		['Tage mit Kaffee', String(s.activeDays)],
 		['Tage in Folge', String(data.streak)]
 	]);
 </script>
 
-<Header title="Statistik" back="/mehr" />
+{#snippet taste()}
+	<section>
+		<h2 class="mb-3">Dein Geschmack</h2>
+		{#if data.profile.ready}
+			{const p = $derived(data.profile)}
+			<div class="panel grid gap-5 p-4">
+				{#if p.flavors.length}<div><p class="mb-2 font-semibold">Diese Aromen magst du überdurchschnittlich</p><ul class="flex flex-wrap gap-2">{#each p.flavors as f (f.name)}<li class="rounded-full border-2 border-foreground bg-secondary px-3 py-1 font-semibold text-secondary-foreground">{f.name}</li>{/each}</ul></div>{/if}
+				{#each p.groups as g (g.label)}
+					<div><h3 class="mb-1.5">{g.label}</h3><ul class="grid gap-1">{#each g.rows as t (t.name)}<li class="flex items-baseline justify-between gap-3"><span class="min-w-0 truncate font-semibold">{t.name}</span><span class="shrink-0 text-sm text-muted-foreground"><span class="figures text-base font-black text-foreground">★ {one(t.rating)}</span> aus {t.brews}</span></li>{/each}</ul></div>
+				{/each}
+				{#if !p.flavors.length && !p.groups.length}<p>Noch kein Muster. Dafür müssen sich die Kaffees stärker unterscheiden.</p>{/if}
+				<p class="hint">Aus allen {p.rated} bewerteten Brühungen, dein Schnitt ist {one(p.avg)}. Gezeigt wird, was mindestens dreimal vorkam.</p>
+			</div>
+		{:else}<p class="text-muted-foreground">Ab 8 bewerteten Brühungen mit 3 verschiedenen Kaffees zeigt beandb, welche Röstungen, Länder und Aromen dir liegen. Bisher: {data.profile.rated} und {data.profile.coffees}.</p>{/if}
+	</section>
+{/snippet}
+
+<Header title="Statistik" back="/mehr">{#if data.any}<Btn size="sm" href="/rueckblick">Jahr</Btn>{/if}</Header>
 {#if !data.any}
 	<Empty title="Noch keine Zahlen" text="Nach den ersten Brühungen siehst du hier, was du wie oft und wie gerne trinkst."><Btn variant="default" href="/bruehen">Brühen</Btn></Empty>
 {:else}
@@ -37,6 +54,7 @@
 				{#each tiles as [label, value] (label)}<div class="panel flex flex-col p-3.5"><dt class="order-2 mt-0.5 text-sm text-muted-foreground">{label}</dt><dd class="text-2xl font-black" style="font-stretch: 108%">{value}</dd></div>{/each}
 			</dl>
 		</section>
+		{@render taste()}
 		{#if s.count}
 			<section class="panel p-4"><h2 class="mb-6">Brühungen pro {s.time.unit}</h2>
 				<Columns name="Brühungen pro {s.time.unit}" cols={s.time.rows.map((r) => ({ label: s.time.unit === 'Woche' ? `Woche ab ${r.label}` : r.label, value: r.count, text: brews(r.count) })).map((c, i) => ({ ...c, tick: s.time.rows[i]!.label }))} />

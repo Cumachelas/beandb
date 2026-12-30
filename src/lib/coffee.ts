@@ -79,6 +79,13 @@ export const originText = (o: Origin) => [o.country, o.region].filter(Boolean).j
 export const originsText = (list: Origin[]) => [...new Set(list.map((o) => o.country || o.region).filter(Boolean))].join(' + ');
 export const processText = (list: Origin[]) => [...new Set(list.map((o) => o.process).filter(Boolean))].join(', ');
 
+/** Reicht nur noch für etwa zwei Brühungen. Ohne Erfahrungswert gelten 15 % des Inhalts. */
+export function runsLow(b: { weight: number | null; used: number; brewCount: number }): boolean {
+	if (!b.weight || !b.used) return false;
+	const left = b.weight - b.used;
+	return left < (b.brewCount >= 2 ? (b.used / b.brewCount) * 3 : b.weight * 0.15);
+}
+
 // ---------- Frische ----------
 
 export type FreshState = 'ruht' | 'top' | 'spaet' | 'alt';
