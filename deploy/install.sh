@@ -90,7 +90,7 @@ main() {
 	[ -e "$SOURCE" ] || fail "$SOURCE fehlt."
 	case "$SOURCE" in "$APP" | "$APP".*) fail "Leg das Projekt in einen anderen Ordner, $APP gehört der Installation." ;; esac
 	for tool in node npm curl; do command -v $tool >/dev/null || fail "$tool fehlt, siehe docs/installieren.md."; done
-	node -e 'process.exit(parseInt(process.versions.node) < 22)' || fail "Node $(node -v) ist zu alt, nötig ist 22 oder neuer."
+	node -e 'process.exit(parseInt(process.versions.node) < 24)' || fail "Node $(node -v) ist zu alt, nötig ist 24 oder neuer."
 	[ "$(df -Pm /opt | awk 'NR == 2 { print $4 }')" -ge 1500 ] || fail "Weniger als 1,5 GB frei, das reicht nicht für den Build."
 
 	# Neben der laufenden Version bauen: Scheitert der Build, läuft die alte weiter

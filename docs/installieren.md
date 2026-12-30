@@ -42,7 +42,7 @@ docker compose up -d --build
 
 ## Linux mit systemd
 
-Einmalig Node ab Version 22 und `curl` installieren, zum Beispiel auf Debian oder Ubuntu:
+Einmalig Node 24 und `curl` installieren, zum Beispiel auf Debian oder Ubuntu:
 
 ```sh
 apt update && apt install -y curl ca-certificates git
@@ -100,7 +100,7 @@ tar -xzf /root/beandb.tar.gz -C /root/beandb
 
 ## Nur Node
 
-Braucht Node ab Version 22.17.
+Braucht Node 24.
 
 ```sh
 git clone https://github.com/Cumachelas/beandb.git

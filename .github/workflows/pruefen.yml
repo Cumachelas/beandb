@@ -14,17 +14,14 @@ concurrency:
 
 jobs:
   app:
-    name: Tests mit Node ${{ matrix.node }}
+    name: Tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy:
-      matrix:
-        node: [22, 24]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node }}
+          node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run check
@@ -67,7 +64,7 @@ jobs:
         with:
           node-version: 24
       - name: Node dorthin, wo ein Paket es ablegt
-        run: for t in node npm; do sudo ln -sf "$(command -v $t)" /usr/local/bin/$t; done
+        run: for t in node npm; do p=$(readlink -f "$(command -v $t)"); sudo ln -sf "$p" /usr/bin/$t; sudo ln -sf "$p" /usr/local/bin/$t; done
       - name: 2.2.0 installieren
         run: |
           mkdir /tmp/alt
@@ -87,6 +84,15 @@ jobs:
           name=$(sudo beandb restore | grep -o 'beandb-vor-update[^ ]*' | head -n 1)
           sudo beandb restore "$name"
           sudo beandb user liste | grep -x test
+      - name: Kaputtes Update fällt zurück
+        run: |
+          git worktree add -q /tmp/kaputt HEAD
+          cd /tmp/kaputt
+          npm pkg set scripts.build="vite build && echo 'process.exit(1)' > build/index.js"
+          if sudo ./deploy/install.sh; then echo "Das Update hätte scheitern müssen"; exit 1; fi
+          curl -fsS http://127.0.0.1:3000/healthz
+          sudo beandb user liste | grep -x test
+          test -d /opt/beandb.defekt
       - name: Neu installieren
         run: |
           sudo systemctl stop beandb
