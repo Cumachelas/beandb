@@ -7,9 +7,7 @@ import { bagLeft, freshness, originsText, restDays, runsLow } from './coffee.ts'
 import { bumpGrind, grindText, offScale, parseGrind, scaleText } from './grind.ts';
 import { tasteProfile, type RatedCoffee } from './profile.ts';
 import { readShop } from './shop.ts';
-import { newCups } from './tasting.ts';
 import { credit, shareText } from './values.ts';
-import { dilute, fromPpm, toPpm, waterVerdict } from './water.ts';
 import { isPublic } from './server/fetch-public.ts';
 import { drinkName, emptyValues, extraction, ratio, scale } from './methods.ts';
 import { DEFAULT_SETTINGS, readSettings } from './settings.ts';
@@ -252,24 +250,6 @@ describe('Pflege', () => {
 	});
 });
 
-describe('Wasser', () => {
-	it('rechnet zwischen den Einheiten', () => {
-		expect(toPpm(15, '°fH')).toBe(150);
-		expect(toPpm(10, '°dH')).toBe(178.5);
-		expect(fromPpm(178.5, '°dH')).toBe(10);
-	});
-	it('verdünnt hartes Wasser auf die Karbonathärte 40', () => {
-		expect(dilute(200, 160)).toEqual({ share: 0.25, tapPerLitre: 250, gh: 50, kh: 40 });
-		expect(dilute(60, 40)).toBeNull();
-		expect(dilute(60, null)).toBeNull();
-	});
-	it('urteilt nur über Bekanntes', () => {
-		expect(waterVerdict(null, null)).toEqual([]);
-		expect(waterVerdict(60, 40)).toEqual(['Liegt im üblichen Bereich für Kaffee.']);
-		expect(waterVerdict(200, 160)).toHaveLength(2);
-	});
-});
-
 describe('Geschmacksprofil', () => {
 	const brew = (productId: number, rating: number | null, p: Partial<RatedCoffee> = {}): RatedCoffee => ({ productId, rating, roast: 1, roastFor: 'filter', processes: [], countries: [], roaster: 'A', flavors: [], ...p });
 	it('schweigt, solange es zu wenig weiss', () => {
@@ -283,15 +263,6 @@ describe('Geschmacksprofil', () => {
 		if (!p.ready) throw new Error('nicht bereit');
 		expect(p.groups.find((g) => g.label === 'Aufbereitung')!.rows.map((r) => r.name)).toEqual(['Natural', 'Gewaschen']);
 		expect(p.flavors.map((f) => f.name)).toEqual(['Himbeere']);
-	});
-});
-
-describe('Verkostung', () => {
-	it('verteilt jeden Kaffee genau einmal auf eindeutige Nummern', () => {
-		const cups = newCups([1, 2, 3, 4].map((id) => ({ id, name: `K${id}` })));
-		expect(new Set(cups.map((c) => c.code)).size).toBe(4);
-		expect(cups.map((c) => c.productId).sort()).toEqual([1, 2, 3, 4]);
-		expect(cups.every((c) => /^\d{3}$/.test(c.code) && c.score === null)).toBe(true);
 	});
 });
 

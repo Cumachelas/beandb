@@ -84,7 +84,7 @@
 		<Tips tips={data.tips} title="Nach dem letzten Mal" />
 	</div>
 	{#key data.key}
-		<BrewForm method={data.method} productId={data.product.id} recipeId={data.recipeId} grinders={data.grinders} brewers={data.brewers} bags={data.bags} cups={data.cups} labelFlavors={data.flavors} settings={user.settings} waters={data.waters}
+		<BrewForm method={data.method} productId={data.product.id} recipeId={data.recipeId} grinders={data.grinders} brewers={data.brewers} bags={data.bags} cups={data.cups} labelFlavors={data.flavors} settings={user.settings}
 			target={data.prefill.target} draftKey="beandb:brueh3:{user.id}:{data.key}"
 			initial={{ values: data.prefill.values, bagId: data.prefill.bagId, cupId: null, rating: null, taste: {}, flavors: [], notes: null, private: false, photoIds: [], brewedAt: null }} />
 	{/key}

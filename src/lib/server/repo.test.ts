@@ -12,8 +12,6 @@ const repo = await import('./repo.ts');
 const accounts = await import('./accounts.ts');
 const { sqlite } = await import('./db.ts');
 const care = await import('./care.ts');
-const tasting = await import('./tasting.ts');
-const water = await import('./water.ts');
 const backup = await import('../../../scripts/backup-run.js');
 afterAll(() => {
 	if (sqlite.open) sqlite.close();
@@ -254,36 +252,6 @@ describe('Pflege', () => {
 		care.undoCare(task().id);
 		expect(task()).toMatchObject({ last: null, by: null, brews: 2 });
 		expect(() => care.doneCare(ben, 999)).toThrow('nicht mehr');
-	});
-});
-
-describe('Wasser', () => {
-	it('prüft Namen und Grenzen', () => {
-		water.saveWater({ name: 'Leitung', gh: 150, kh: 130 });
-		expect(() => water.saveWater({ name: 'LEITUNG' })).toThrow('gibt es schon');
-		expect(() => water.saveWater({ name: 'X', gh: -1 })).toThrow('Gesamthärte');
-		expect(water.listWaters()).toHaveLength(1);
-	});
-});
-
-describe('Blindverkostung', () => {
-	it('verrät die Kaffees erst nach dem Auflösen', async () => {
-		const id = tasting.createTasting(anna, { products: [hambela, kieni, kieni] });
-		const blind = tasting.getTasting(anna, id)!;
-		expect(blind.cups).toHaveLength(2);
-		expect(JSON.stringify(blind)).not.toMatch(/Hambela|Kieni|productId/);
-		expect(tasting.getTasting(ben, id)).toBeUndefined();
-		expect(tasting.getTasting(anna, id, true)!.cups.map((c) => c.coffee!.name).sort()).toEqual(['Hambela', 'Kieni']);
-		const [a, b] = blind.cups;
-		expect(() => tasting.revealTasting(anna, id, { cups: [{ code: a!.code, score: 5 }] })).toThrow('jeder Tasse');
-		expect(() => tasting.revealTasting(ben, id, { cups: [] })).toThrow('nicht mehr');
-		tasting.revealTasting(anna, id, { cups: [{ code: a!.code, score: 5 }, { code: b!.code, score: 8, flavors: ['Jasmin'] }] });
-		const open = tasting.getTasting(anna, id)!;
-		expect(open.cups[0]).toMatchObject({ code: b!.code, score: 8, flavors: ['Jasmin'] });
-		expect(open.cups[0]!.coffee!.id).toBeGreaterThan(0);
-		expect(tasting.listTastings(anna)[0]!.winner).toBe(open.cups[0]!.coffee!.name);
-		expect(() => tasting.revealTasting(anna, id, { cups: [] })).toThrow('schon aufgelöst');
-		expect(() => tasting.createTasting(anna, { products: [hambela] })).toThrow('mindestens zwei');
 	});
 });
 

@@ -29,14 +29,12 @@
 		/** Aromen laut Hersteller, als Vorschlag */
 		labelFlavors: string[];
 		settings: Settings;
-		/** Namen eigener Wassermischungen */
-		waters?: string[];
 		/** Nur neue Brühungen haben Timer und Entwurf */
 		draftKey?: string;
 		/** Brühung von jemand anderem: „Privat“ entscheidet nur, wem sie gehört */
 		foreign?: boolean;
 	}
-	let { method, productId, recipeId = null, initial, target = null, grinders, brewers, bags, cups, labelFlavors, settings, waters = [], draftKey, foreign = false }: Props = $props();
+	let { method, productId, recipeId = null, initial, target = null, grinders, brewers, bags, cups, labelFlavors, settings, draftKey, foreign = false }: Props = $props();
 
 	const m = $derived(METHODS[method]);
 	const fresh = () => ({
@@ -118,7 +116,7 @@
 
 	<section class="grid gap-5">
 		{@render heading(1, 'Vorbereiten')}
-		<ValueFields {method} bind:values={form.values} bind:newGrinder={form.newGrinder} bind:newBrewer={form.newBrewer} {grinders} {brewers} {waters} />
+		<ValueFields {method} bind:values={form.values} bind:newGrinder={form.newGrinder} bind:newBrewer={form.newBrewer} {grinders} {brewers} />
 		<div>
 			<span class="label" id="packung">Packung</span>
 			{#if form.newBag}

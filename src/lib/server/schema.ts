@@ -3,7 +3,6 @@ import type { TasteScores } from '../advice.ts';
 import type { Kind, Origin, RoastFor } from '../coffee.ts';
 import type { MethodId, Params, Step } from '../methods.ts';
 import type { Settings } from '../settings.ts';
-import type { Cup } from '../tasting.ts';
 
 const id = () => integer().primaryKey({ autoIncrement: true });
 const createdAt = () => integer().notNull().$defaultFn(() => Date.now());
@@ -138,7 +137,7 @@ export const careLog = sqliteTable('care_log', {
 	doneAt: integer().notNull()
 }, (t) => [index('care_log_care').on(t.careId, t.doneAt)]);
 
-/** Eigene Wassermischungen. Härten in mg/l als CaCO₃. */
+/** Seit 2.2.3 ohne Funktion, wie `tastings`. Bleibt stehen, damit niemand erfasste Daten verliert. */
 export const waters = sqliteTable('waters', {
 	id: id(),
 	name: text().notNull(),
@@ -148,12 +147,11 @@ export const waters = sqliteTable('waters', {
 	createdAt: createdAt()
 });
 
-/** Blindverkostung: Welche Tasse welcher Kaffee ist, zeigt erst das Auflösen */
 export const tastings = sqliteTable('tastings', {
 	id: id(),
 	userId: integer().notNull().references(() => users.id, { onDelete: 'cascade' }),
 	name: text(),
-	cups: text({ mode: 'json' }).$type<Cup[]>().notNull(),
+	cups: text({ mode: 'json' }).notNull(),
 	revealedAt: integer(),
 	createdAt: createdAt()
 }, (t) => [index('tastings_user').on(t.userId, t.createdAt)]);

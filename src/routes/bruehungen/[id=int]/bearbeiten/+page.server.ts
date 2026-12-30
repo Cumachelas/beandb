@@ -1,7 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 import { guard } from '#lib/server/action.ts';
 import { getBrew, getProduct, listBrewers, listCups, listGrinders, pickValues, saveBrew } from '#lib/server/repo.ts';
-import { listWaters } from '#lib/server/water.ts';
 import { parsePayload } from '#lib/server/validate.ts';
 
 export const load = ({ params, locals }) => {
@@ -9,7 +8,7 @@ export const load = ({ params, locals }) => {
 	const brew = getBrew(params.id, userId);
 	if (!brew) error(404, 'Brühung nicht gefunden');
 	const product = getProduct(brew.productId, userId)!;
-	return { brew, values: pickValues(brew), grinders: listGrinders(), brewers: listBrewers(brew.method), waters: listWaters().map((w) => w.name), bags: product.bags, cups: listCups(), flavors: product.flavors };
+	return { brew, values: pickValues(brew), grinders: listGrinders(), brewers: listBrewers(brew.method), bags: product.bags, cups: listCups(), flavors: product.flavors };
 };
 
 export const actions = {

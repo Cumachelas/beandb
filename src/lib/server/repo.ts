@@ -5,7 +5,7 @@ import { isoDay as localDay } from '../format.ts';
 import { emptyValues, METHODS, type BrewValues, type MethodId } from '../methods.ts';
 import { db, outer } from './db.ts';
 import { photoIds, setPhotos } from './photos.ts';
-import { bags, brewers, brews, careLog, cares, cups, grinders, marks, photos, products, recipes, roasters, users, waters } from './schema.ts';
+import { bags, brewers, brews, careLog, cares, cups, grinders, marks, photos, products, recipes, roasters, users } from './schema.ts';
 import {
 	brewValues, InputError, isoDay, number, oneOf, originList, photoList, required, rowId, scale, tags, tasteScores, text, website
 } from './validate.ts';
@@ -227,9 +227,6 @@ export function prefill(userId: number, productId: number, method: MethodId, rec
 	if (gear) {
 		values.grinderId ??= gear.grinderId;
 		values.brewerId ??= gear.brewerId;
-		for (const f of METHODS[method].fields) {
-			if (f.equipment && values.params[f.key] === undefined && gear.params[f.key] !== undefined) values.params[f.key] = gear.params[f.key];
-		}
 	}
 	// Rezepte kennen den Mahlgrad oft nicht, die letzte Brühung mit derselben Mühle schon
 	if (!values.grind && same?.grind && same.grinderId === values.grinderId) values.grind = same.grind;
@@ -542,6 +539,6 @@ export function exportBrews(userId: number) {
 }
 export const exportShared = () => ({
 	roasters: db.select().from(roasters).all(), products: db.select().from(products).all(), bags: db.select().from(bags).all(),
-	recipes: db.select().from(recipes).all(), grinders: db.select().from(grinders).all(), brewers: db.select().from(brewers).all(), waters: db.select().from(waters).all(), cups: db.select().from(cups).all(),
+	recipes: db.select().from(recipes).all(), grinders: db.select().from(grinders).all(), brewers: db.select().from(brewers).all(), cups: db.select().from(cups).all(),
 	cares: db.select().from(cares).all(), careLog: db.select().from(careLog).all()
 });

@@ -26,9 +26,9 @@ Sie stehen bei systemd in `/etc/beandb.env`, sonst in `.env` im Projektordner. N
 
 Es gibt keine offene Registrierung. Das erste Konto entsteht bei der Einrichtung und darf Nutzer verwalten, weitere kommen unter „Menü“ → „Nutzer“ dazu.
 
-- **Gemeinsam** sind Hersteller, Kaffees, Packungen, Rezepte, Geräte, Tassen, Pflege und Wasser.
+- **Gemeinsam** sind Hersteller, Kaffees, Packungen, Rezepte, Geräte, Tassen und Pflege.
 - **Brühungen** können alle sehen, bewerten und bearbeiten. Löschen oder auf „Privat“ stellen kann sie nur, wer sie erfasst hat. Private sieht sonst niemand.
-- **Persönlich** sind Verkostungen, Favoriten und Wunschliste.
+- **Persönlich** sind Favoriten und Wunschliste.
 
 ## Backup
 

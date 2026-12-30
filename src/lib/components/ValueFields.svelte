@@ -11,9 +11,8 @@
 
 	interface Props {
 		method: MethodId; values: BrewValues; grinders: Grinder[]; brewers: Brewer[]; newGrinder: string; newBrewer: string;
-		waters?: string[];
 	}
-	let { method, values = $bindable(), grinders, brewers, newGrinder = $bindable(), newBrewer = $bindable(), waters = [] }: Props = $props();
+	let { method, values = $bindable(), grinders, brewers, newGrinder = $bindable(), newBrewer = $bindable() }: Props = $props();
 
 	const m = $derived(METHODS[method]);
 	const byYield = $derived(m.ratioBy === 'yield');
@@ -70,6 +69,6 @@
 
 <GrindInput bind:value={values.grind} {grinder} />
 
-<FieldGrid {fields} {waters} bind:params={values.params} />
+<FieldGrid {fields} bind:params={values.params} />
 
 <GearPicker label={byYield ? 'Maschine' : 'Gerät'} placeholder={byYield ? 'z. B. Linea Micra' : 'z. B. V60 Keramik weiss'} items={brewers} bind:value={values.brewerId} bind:fresh={newBrewer} />

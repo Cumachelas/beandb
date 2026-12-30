@@ -2,11 +2,10 @@
 <script lang="ts">
 	import type { ParamField, Params, ParamValue } from '#lib/methods.ts';
 	import Chips from './Chips.svelte';
-	import Combo from './Combo.svelte';
 	import Stepper from './Stepper.svelte';
 
-	let { fields, params = $bindable(), waters = [] }: { fields: ParamField[]; params: Params; waters?: string[] } = $props();
-	const shown = $derived(fields.filter((f) => !f.old && (f.key !== 'waterType' || waters.length || params.waterType)));
+	let { fields, params = $bindable() }: { fields: ParamField[]; params: Params } = $props();
+	const shown = $derived(fields.filter((f) => !f.old));
 
 	function set(key: string, v: ParamValue | null | undefined) {
 		if (v == null || v === '') delete params[key];
@@ -24,9 +23,7 @@
 				<Stepper kind="time" label={f.label} start={f.start} max={7200} bind:value={() => number(f.key), (v) => set(f.key, v)} />
 			{:else if f.type === 'select'}
 				<div class="col-span-2"><Chips label={f.label} cols={f.options.length < 3 ? f.options.length : undefined} options={f.options.map((o) => ({ value: o, label: o }))} bind:value={() => params[f.key] as string | undefined, (v) => set(f.key, v)} /></div>
-			{:else if f.type === 'text'}
-				<div class="col-span-2"><Combo label={f.label} options={[...waters, ...f.options]} eager bind:value={() => (params[f.key] as string) ?? '', (v) => set(f.key, v)} /></div>
-			{:else}
+			{:else if f.type === 'bool'}
 				<div class="col-span-2"><Chips label={f.label} cols={2} options={[{ value: true, label: 'Ja' }, { value: false, label: 'Nein' }]} bind:value={() => params[f.key] as boolean | undefined, (v) => set(f.key, v)} /></div>
 			{/if}
 		{/each}

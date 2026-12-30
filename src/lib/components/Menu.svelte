@@ -4,8 +4,6 @@
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
 	import CupSoda from '@lucide/svelte/icons/cup-soda';
 	import Coffee from '@lucide/svelte/icons/coffee';
-	import Droplets from '@lucide/svelte/icons/droplets';
-	import FlaskConical from '@lucide/svelte/icons/flask-conical';
 	import History from '@lucide/svelte/icons/history';
 	import House from '@lucide/svelte/icons/house';
 	import Server from '@lucide/svelte/icons/server';
@@ -32,8 +30,6 @@
 		{ href: '/geraete', label: 'Mühlen und Geräte', icon: Wrench },
 		{ href: '/tassen', label: 'Tassen', icon: CupSoda },
 		{ href: '/pflege', label: 'Pflege', icon: Sparkles, badge: due ? `${due} fällig` : '' },
-		{ href: '/wasser', label: 'Wasser', icon: Droplets },
-		{ href: '/verkostung', label: 'Blind verkosten', icon: FlaskConical },
 		{ href: '/einstellungen', label: 'Einstellungen', icon: Settings },
 		...(user.isAdmin ? [{ href: '/nutzer', label: 'Nutzer', icon: Users }, { href: '/system', label: 'System', icon: Server, badge: backupBad ? 'Prüfen' : '' }] : [])
 	]);

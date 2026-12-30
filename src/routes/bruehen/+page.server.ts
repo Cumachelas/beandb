@@ -5,7 +5,6 @@ import { guard } from '#lib/server/action.ts';
 import {
 	getOwnBrew, getProduct, getRecipe, listBrewers, listBrews, listCups, listGrinders, listProducts, listRecipes, prefill, saveBrew
 } from '#lib/server/repo.ts';
-import { listWaters } from '#lib/server/water.ts';
 import { InputError, parsePayload } from '#lib/server/validate.ts';
 
 const idParam = (url: URL, key: string) => {
@@ -50,7 +49,6 @@ export const load = ({ url, locals }) => {
 			.map((r) => ({ id: r.id, name: r.name, source: r.source, method: r.method, dose: r.dose, yield: r.yield, time: r.time, params: r.params })),
 		grinders: listGrinders(),
 		brewers: listBrewers(wanted),
-		waters: listWaters().map((w) => w.name),
 		bags: product.bags,
 		cups: listCups(),
 		flavors: product.flavors,

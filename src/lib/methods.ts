@@ -31,8 +31,6 @@ export interface BrewValues {
 interface BaseField {
 	key: string;
 	label: string;
-	/** Gehört zur Ausrüstung und wird auch bei einem neuen Produkt übernommen */
-	equipment?: boolean;
 	/** Wird nicht mehr abgefragt. Was früher erfasst wurde, bleibt lesbar. */
 	old?: boolean;
 }
@@ -56,10 +54,9 @@ export interface SelectParam extends BaseField {
 export interface BoolParam extends BaseField {
 	type: 'bool';
 }
-/** Freitext mit Vorschlägen */
+/** Freitext */
 export interface TextParam extends BaseField {
 	type: 'text';
-	options: string[];
 }
 export type ParamField = NumberParam | TimeParam | SelectParam | BoolParam | TextParam;
 
@@ -85,8 +82,7 @@ const water = (start: number): NumberParam => ({
 	key: 'water', label: 'Wasser', type: 'number', unit: 'g', step: 5, start, min: 1, max: 5000
 });
 const everywhere: ParamField[] = [
-	// Erscheint erst, wenn unter „Wasser“ eines erfasst ist
-	{ key: 'waterType', label: 'Wasserart', type: 'text', options: ['Leitung'], equipment: true },
+	{ key: 'waterType', label: 'Wasserart', type: 'text', old: true },
 	{ key: 'tds', label: 'TDS', type: 'number', unit: '%', step: 0.05, start: 1.35, min: 0.1, max: 20, old: true }
 ];
 /** Was daraus wurde. „Pur“ heisst so wie die Methode. */

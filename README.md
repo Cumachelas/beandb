@@ -5,8 +5,8 @@ Private Webapp für Kaffees, Rezepte und Brühungen. Gebaut fürs Handy, läuft 
 - **Brühen** mit Timer, Aufgüssen und Signalton. Mahlgrad und Werte vom letzten Mal sind schon eingetragen.
 - **Kaffees** per Shop-Link übernehmen, mit Packungen, Röstdatum und Restmenge
 - **Rezepte** für Espresso, V60, Switch, Moka, AeroPress, French Press und Chemex, umrechenbar auf jede Menge
-- **Auswerten**: Bewertung, Aromen, Statistik, Jahresrückblick, Blindverkostung
-- **Drumherum**: Mühlen, Tassen, Pflegeplan, Wassermischungen
+- **Auswerten**: Bewertung, Aromen, Statistik, Jahresrückblick
+- **Drumherum**: Mühlen, Tassen, Pflegeplan
 - **Für mehrere Leute**, mit täglichem Backup und Export als CSV und JSON
 
 <p>

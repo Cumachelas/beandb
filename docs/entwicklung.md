@@ -17,7 +17,7 @@ Beim ersten Öffnen kommt die Einrichtung. Daten landen in `data`: Ordner lösch
 | `src/routes` | Seiten, die Namen entsprechen der Adresse |
 | `src/lib/components` | Bausteine der Oberfläche |
 | `src/lib/server` | Datenbank, Anmeldung, Fotos, Backup |
-| `src/lib` | Fachliches ohne Server: Methoden, Mahlgrad, Wasser, Statistik |
+| `src/lib` | Fachliches ohne Server: Methoden, Mahlgrad, Statistik |
 | `scripts` | Befehle für Nutzer und Backup, teils auch von der App benutzt |
 | `drizzle` | Migrationen, laufen beim Start von selbst |
 | `deploy` | Dienst und Installationsskript für systemd |
@@ -29,7 +29,7 @@ Beim ersten Öffnen kommt die Einrichtung. Daten landen in `data`: Ordner lösch
 | eine Zubereitungsart ergänzen | `src/lib/methods.ts`, dazu Farbe `--m-…` in `src/app.css` und Symbol in `MethodIcon.svelte` |
 | Länder, Varietäten, Aromen vorschlagen | `src/lib/coffee.ts` |
 | Schrittweiten der Mühlen ändern | `src/lib/grind.ts` |
-| Pflege oder Wasserwerte ändern | `src/lib/care.ts`, `src/lib/water.ts` |
+| Pflege ändern | `src/lib/care.ts` |
 | Farben, Rundungen, Schriften ändern | oben in `src/app.css` |
 | die Einrichtung ändern | `src/routes/einrichten` |
 

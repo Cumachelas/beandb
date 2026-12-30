@@ -1,6 +1,6 @@
 {
 	"name": "beandb",
-	"version": "2.2.2",
+	"version": "2.2.3",
 	"description": "Webapp für Kaffees, Rezepte und Brühungen",
 	"private": true,
 	"type": "module",
