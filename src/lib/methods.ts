@@ -89,6 +89,8 @@ const everywhere: ParamField[] = [
 	{ key: 'waterType', label: 'Wasserart', type: 'text', options: ['Leitung'], equipment: true },
 	{ key: 'tds', label: 'TDS', type: 'number', unit: '%', step: 0.05, start: 1.35, min: 0.1, max: 20, old: true }
 ];
+/** Was daraus wurde. „Pur“ heisst so wie die Methode. */
+const drink: SelectParam = { key: 'drink', label: 'Getränk', type: 'select', options: ['Pur', 'Cappuccino', 'Flat White', 'Cortado', 'Macchiato', 'Latte', 'Americano', 'Tonic'] };
 const pourOver = (sizes: string[], filters: string[], waterStart = 250, bloom = 45): ParamField[] => [
 	water(waterStart),
 	temp(94),
@@ -111,7 +113,7 @@ export const METHODS: Record<MethodId, Method> = {
 		fields: [
 			temp(93),
 			{ key: 'preinfusion', label: 'Preinfusion', type: 'time', start: 5 },
-			{ key: 'drink', label: 'Getränk', type: 'select', options: ['Pur', 'Cappuccino', 'Flat White', 'Cortado', 'Macchiato', 'Latte', 'Americano', 'Tonic'], old: true },
+			drink,
 			{ key: 'pressure', label: 'Druck', type: 'number', unit: 'bar', step: 0.5, start: 9, min: 0, max: 20, old: true },
 			{ key: 'basket', label: 'Sieb', type: 'number', unit: 'g', step: 1, start: 18, min: 1, max: 60, old: true },
 			{ key: 'firstDrip', label: 'Erster Tropfen', type: 'time', start: 7, old: true },
@@ -154,6 +156,7 @@ export const METHODS: Record<MethodId, Method> = {
 			{ key: 'potSize', label: 'Kanne', type: 'select', options: ['1 Tasse', '2 Tassen', '3 Tassen', '4 Tassen', '6 Tassen', '9 Tassen', '12 Tassen'], old: true },
 			{ key: 'heat', label: 'Hitze', type: 'select', options: ['niedrig', 'mittel-niedrig', 'mittel', 'mittel-hoch', 'hoch'] },
 			{ key: 'preheated', label: 'Wasser vorgeheizt', type: 'bool' },
+			drink,
 			{ ...temp(90), label: 'Wassertemperatur', old: true },
 			{ key: 'firstFlow', label: 'Erster Kaffeefluss', type: 'time', start: 150, old: true },
 			...everywhere
@@ -204,6 +207,9 @@ export const METHODS: Record<MethodId, Method> = {
 };
 
 export const METHOD_LIST = METHOD_IDS.map((id) => METHODS[id]);
+
+/** Getränkeart: „Cappuccino“, sonst der Name der Methode */
+export const drinkName = (method: MethodId, params: Params) => (typeof params.drink === 'string' && params.drink !== 'Pur' ? params.drink : METHODS[method].name);
 
 export function isMethod(v: unknown): v is MethodId {
 	return typeof v === 'string' && (METHOD_IDS as readonly string[]).includes(v);

@@ -1,6 +1,6 @@
 {
 	"name": "beandb",
-	"version": "2.1.1",
+	"version": "2.2.0",
 	"private": true,
 	"type": "module",
 	"imports": {
@@ -25,6 +25,7 @@
 	},
 	"devDependencies": {
 		"@fontsource-variable/archivo": "^6.0.1",
+		"@fontsource-variable/grandstander": "^6.0.1",
 		"@lucide/svelte": "^1.96.0",
 		"@neobr/svelte": "^2.1.0",
 		"@sveltejs/adapter-node": "^6.0.8",

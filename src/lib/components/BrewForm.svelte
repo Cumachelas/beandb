@@ -5,10 +5,11 @@
 	import { ALL_FLAVORS, bagLeft, FLAVORS } from '#lib/coffee.ts';
 	import { METHODS, type BrewValues, type MethodId } from '#lib/methods.ts';
 	import { isoDate, num, randomId, time } from '#lib/format.ts';
-	import type { Bag, Brewer, Grinder } from '#lib/server/repo.ts';
+	import type { Bag, Brewer, CupItem, Grinder } from '#lib/server/repo.ts';
 	import type { Settings } from '#lib/settings.ts';
 	import BagFields, { emptyBag, type BagDraft } from './BagFields.svelte';
 	import Btn from './Btn.svelte';
+	import CupPicker from './CupPicker.svelte';
 	import PhotoPicker from './PhotoPicker.svelte';
 	import SaveForm from './SaveForm.svelte';
 	import ScaleRow from './ScaleRow.svelte';
@@ -19,12 +20,12 @@
 	import ValueFields from './ValueFields.svelte';
 
 	interface Initial {
-		values: BrewValues; bagId: number | null; rating: number | null; taste: TasteScores;
+		values: BrewValues; bagId: number | null; cupId: number | null; rating: number | null; taste: TasteScores;
 		flavors: string[]; notes: string | null; private: boolean; photoIds: string[]; brewedAt: number | null;
 	}
 	interface Props {
 		method: MethodId; productId: number; recipeId?: number | null; initial: Initial; target?: number | null;
-		grinders: Grinder[]; brewers: Brewer[]; bags: Bag[];
+		grinders: Grinder[]; brewers: Brewer[]; bags: Bag[]; cups: CupItem[];
 		/** Aromen laut Hersteller, als Vorschlag */
 		labelFlavors: string[];
 		settings: Settings;
@@ -33,12 +34,12 @@
 		/** Nur neue Brühungen haben Timer und Entwurf */
 		draftKey?: string;
 	}
-	let { method, productId, recipeId = null, initial, target = null, grinders, brewers, bags, labelFlavors, settings, waters = [], draftKey }: Props = $props();
+	let { method, productId, recipeId = null, initial, target = null, grinders, brewers, bags, cups, labelFlavors, settings, waters = [], draftKey }: Props = $props();
 
 	const m = $derived(METHODS[method]);
 	const fresh = () => ({
 		...(JSON.parse(JSON.stringify(initial)) as Initial),
-		newGrinder: '', newBrewer: '', newBag: null as BagDraft | null, clientKey: '',
+		newGrinder: '', newBrewer: '', newCup: '', newBag: null as BagDraft | null, clientKey: '',
 		timer: { startedAt: null, elapsed: 0 } as TimerState
 	});
 	let form = $state(untrack(fresh));
@@ -148,6 +149,7 @@
 		</div>
 		<p class="hint -mt-1">{m.timeLabel}: {m.timeHint}.{#if target != null}{' '}Letztes Ziel <span class="figures font-bold text-foreground">{time(target)}</span>.{/if}</p>
 		{#if m.steps}<StepsField bind:values={form.values} valve={m.valve} />{/if}
+		<CupPicker {cups} bind:value={form.cupId} bind:fresh={form.newCup} />
 	</section>
 
 	<section class="grid gap-5">

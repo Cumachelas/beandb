@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/grandstander/wght.css';
 @import '@neobr/svelte/style';
 @source '../node_modules/@neobr/svelte/dist/components/ui/{button,card,badge,sheet,modal,sticker,switch,toast,icon}';
 
@@ -38,7 +39,7 @@
 	--color-destructive-hover: #ff7373;
 	--color-destructive-active: #ea4444;
 	--color-destructive-foreground: #200404;
-	--radius-brutalist: 6px;
+	--radius-brutalist: 14px;
 	--shadow-brutalist: 0 4px 0 0 var(--color-shadow-color);
 	--shadow-brutalist-hover: 0 6px 0 0 var(--color-shadow-color);
 	--press-brutalist: 4px;
@@ -96,6 +97,7 @@
 	--color-cherry: var(--cherry-ink);
 	--color-ink: #14231a;
 	--font-sans: 'Archivo Variable', system-ui, sans-serif;
+	--font-comic: 'Grandstander Variable', 'Archivo Variable', system-ui, sans-serif;
 }
 
 @layer base {
@@ -107,9 +109,11 @@
 	}
 	body { min-height: 100dvh; font-size: 1rem; line-height: 1.45; }
 	h1, h2, h3 { line-height: 1.08; text-wrap: balance; overflow-wrap: anywhere; }
-	h1 { font-size: 1.75rem; font-weight: 850; font-stretch: 122%; letter-spacing: -0.015em; }
-	h2 { font-size: 1.1875rem; font-weight: 800; font-stretch: 116%; }
-	h3 { font-size: 1rem; font-weight: 750; font-stretch: 110%; }
+	/* Grandstander sitzt hoch in der Zeile, etwas Luft oben rückt sie in die Mitte */
+	h1, h2, h3 { font-family: var(--font-comic); font-weight: 800; padding-top: 0.16em; }
+	h1 { font-size: 1.875rem; }
+	h2 { font-size: 1.3125rem; }
+	h3 { font-size: 1.0625rem; }
 	button, [role='button'], summary, label:has(input[type='file']) { cursor: pointer; }
 	:focus-visible { outline: 3px solid var(--color-ring); outline-offset: 2px; }
 	::placeholder { color: var(--color-muted-foreground); opacity: 0.8; }
@@ -119,7 +123,7 @@
 
 @layer components {
 	.check {
-		appearance: none; width: 1.75rem; height: 1.75rem; flex-shrink: 0; border: 2px solid var(--color-foreground); border-radius: 6px;
+		appearance: none; width: 1.75rem; height: 1.75rem; flex-shrink: 0; border: 2px solid var(--color-foreground); border-radius: 9px;
 		background: var(--color-card) center / 80% no-repeat;
 	}
 	.check:checked {
@@ -138,10 +142,21 @@
 	}
 	.field:focus-visible { outline-offset: 0; }
 	select.field { padding-right: 0.5rem; }
-	.panel { border: 2px solid var(--color-foreground); border-radius: var(--radius-brutalist); background: var(--color-card); }
+	/* Wie von Hand gezogen: Jede Ecke ist etwas anders rund */
+	.panel { border: 2px solid var(--color-foreground); border-radius: 17px 13px 18px 14px / 14px 18px 13px 17px; background: var(--color-card); }
+	.comic { font-family: var(--font-comic); font-weight: 800; line-height: 1.1; }
+	.comic:not(a) { padding-top: 0.16em; }
+	/* Glanzlicht oben rechts, wie auf einer Comic-Figur */
+	.shine { position: relative; }
+	.shine::after {
+		content: ''; position: absolute; top: 8px; right: 9px; width: 17px; height: 13px; border: 3px solid #fff; border-width: 3px 3px 0 0; border-radius: 0 11px 0 0;
+		opacity: 0.75; pointer-events: none;
+	}
+	/* Rasterpunkte aus dem Comicheft */
+	.dots { background-image: radial-gradient(#14231a1c 1.6px, transparent 1.9px); background-size: 9px 9px; }
 	.rows > * + * { border-top: 2px solid var(--color-border); }
 	/* Antippbare Karte: hebt sich wie die Knöpfe */
-	.lift { box-shadow: var(--shadow-brutalist); transition: transform 0.12s, box-shadow 0.12s; }
+	.lift { box-shadow: var(--shadow-brutalist); transition: transform 0.22s cubic-bezier(0.3, 1.7, 0.6, 1), box-shadow 0.15s; }
 	.lift:active { transform: translateY(var(--press-brutalist)); box-shadow: none; }
 	@media (hover: hover) { .lift:hover:not(:active) { transform: translateY(-2px); box-shadow: var(--shadow-brutalist-hover); } }
 	.chip {

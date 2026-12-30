@@ -3,6 +3,8 @@
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import Check from '@lucide/svelte/icons/check';
 	import Coffee from '@lucide/svelte/icons/coffee';
+	import CupSoda from '@lucide/svelte/icons/cup-soda';
+	import History from '@lucide/svelte/icons/history';
 	import Package from '@lucide/svelte/icons/package';
 	import Plus from '@lucide/svelte/icons/plus';
 	import RotateCw from '@lucide/svelte/icons/rotate-cw';
@@ -16,39 +18,40 @@
 	import MethodBadge from '#lib/components/MethodBadge.svelte';
 	import ProductCard from '#lib/components/ProductCard.svelte';
 	import { num, time } from '#lib/format.ts';
-	import { METHODS } from '#lib/methods.ts';
+	import { drinkName, METHODS } from '#lib/methods.ts';
 
 	let { data } = $props();
 	let adding = $state(false);
 
-	const tile = 'lift flex min-h-28 flex-col justify-between rounded-brutalist border-2 border-foreground p-3.5 text-left text-ink';
+	const tile = 'lift shine flex min-h-28 flex-col justify-between rounded-brutalist border-2 border-foreground p-3.5 text-left text-ink';
 	const kinds = [
 		{ href: '/produkte/neu', label: 'Kaffee', text: 'Aus dem Shop-Link oder von Hand', icon: Coffee },
 		{ href: '/hersteller/neu', label: 'Hersteller', text: 'Rösterei mit Ort und Website', icon: Store },
 		{ href: '/rezepte/neu', label: 'Rezept', text: 'Eigene Werte und Aufgüsse', icon: BookOpen },
 		{ href: '/geraete?neu=muehle', label: 'Mühle', text: 'Mit Skala und Schrittweite', icon: Wrench },
-		{ href: '/geraete?neu=geraet', label: 'Gerät', text: 'Maschine, Dripper oder Kanne', icon: Wrench }
+		{ href: '/geraete?neu=geraet', label: 'Gerät', text: 'Maschine, Dripper oder Kanne', icon: Wrench },
+		{ href: '/tassen/neu', label: 'Tasse', text: 'Mit Bild und Herkunft', icon: CupSoda }
 	];
 	const facts = (b: (typeof data.again)[number]) => {
 		const out = METHODS[b.method].ratioBy === 'yield' ? b.yield : (b.params.water as number | undefined);
-		return [METHODS[b.method].name, b.dose && out ? `${num(b.dose)} : ${num(out)} g` : '', b.grind && `Mahlgrad ${b.grind}`, time(b.time)].filter(Boolean).join(', ');
+		return [b.dose && out ? `${num(b.dose)} : ${num(out)} g` : '', b.grind && `Mahlgrad ${b.grind}`, time(b.time)].filter(Boolean).join(', ');
 	};
 	const steps = $derived([
 		{ done: data.setup.product != null, title: 'Ersten Kaffee erfassen', text: 'Link zum Shop einfügen, der Rest füllt sich.', href: '/produkte/neu' },
-		{ done: data.setup.gear, title: 'Mühle eintragen', text: 'Dann merkt sich beandb den Mahlgrad pro Kaffee.', href: '/geraete?neu=muehle' },
+		{ done: data.setup.gear, title: 'Mühle eintragen', text: 'Dann bleibt dir pro Kaffee der Mahlgrad gemerkt.', href: '/geraete?neu=muehle' },
 		{ done: false, title: 'Erste Brühung', text: 'Timer starten, Werte antippen, bewerten.', href: data.setup.product ? `/bruehen?produkt=${data.setup.product}` : '/bruehen' }
 	]);
 </script>
 
-<svelte:head><title>Start · beandb</title></svelte:head>
+<svelte:head><title>Start</title></svelte:head>
 <h1 class="sr-only">Start</h1>
 
 <div class="grid gap-8">
 	<nav class="grid grid-cols-2 gap-3" aria-label="Schnellzugriff">
-		<a href="/bruehen" class={tile} style="background: #ff6347"><Plus size={32} strokeWidth={3} /><span class="text-lg font-extrabold">Brühen</span></a>
-		<button type="button" class={tile} style="background: #ffd23f" onclick={() => (adding = true)}><SquarePen size={30} strokeWidth={2.5} /><span class="text-lg font-extrabold">Neu erfassen</span></button>
-		<a href="/rezepte" class={tile} style="background: #6fdc97"><BookOpen size={30} strokeWidth={2.5} /><span class="text-lg font-extrabold">Rezepte</span></a>
-		<a href="/produkte" class={tile} style="background: #8cc4f7"><Coffee size={30} strokeWidth={2.5} /><span class="text-lg font-extrabold">Kaffees</span></a>
+		<a href="/bruehen" class={tile} style="background: #ff6347"><Plus size={32} strokeWidth={3} /><span class="comic text-lg">Brühen</span></a>
+		<button type="button" class={tile} style="background: #ffd23f" onclick={() => (adding = true)}><SquarePen size={30} strokeWidth={2.5} /><span class="comic text-lg">Neu erfassen</span></button>
+		<a href="/rezepte" class={tile} style="background: #6fdc97"><BookOpen size={30} strokeWidth={2.5} /><span class="comic text-lg">Rezepte</span></a>
+		<a href="/bruehungen" class={tile} style="background: #8cc4f7"><History size={30} strokeWidth={2.5} /><span class="comic text-lg">Brühungen</span></a>
 	</nav>
 
 	{#if data.again.length}
@@ -58,7 +61,7 @@
 				{#each data.again as b (b.id)}
 					<li><a href="/bruehen?produkt={b.productId}&methode={b.method}" class="flex items-center gap-3 p-3 active:bg-muted">
 						<MethodBadge method={b.method} size={42} />
-						<span class="min-w-0 flex-1"><span class="block truncate font-extrabold">{b.product}</span><span class="figures block truncate text-sm text-muted-foreground">{facts(b)}</span></span>
+						<span class="min-w-0 flex-1"><span class="block leading-snug font-extrabold [overflow-wrap:anywhere]">{b.product} {drinkName(b.method, b.params)}</span><span class="figures block truncate text-sm text-muted-foreground">{facts(b)}</span></span>
 						<RotateCw size={20} strokeWidth={3} class="shrink-0" />
 					</a></li>
 				{/each}

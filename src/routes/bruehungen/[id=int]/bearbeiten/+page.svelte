@@ -8,5 +8,5 @@
 </script>
 
 <Header title="Brühung bearbeiten" back="/bruehungen/{b.id}" sub="{METHODS[b.method].name}, {b.product}" />
-<BrewForm method={b.method} productId={b.productId} recipeId={b.recipeId} grinders={data.grinders} brewers={data.brewers} bags={data.bags} labelFlavors={data.flavors} settings={data.user!.settings} waters={data.waters}
-	initial={{ values: data.values, bagId: b.bagId, rating: b.rating, taste: b.taste, private: b.private, flavors: b.flavors, notes: b.notes, photoIds: b.photoIds, brewedAt: b.brewedAt }} />
+<BrewForm method={b.method} productId={b.productId} recipeId={b.recipeId} grinders={data.grinders} brewers={data.brewers} bags={data.bags} cups={data.cups} labelFlavors={data.flavors} settings={data.user!.settings} waters={data.waters}
+	initial={{ values: data.values, bagId: b.bagId, cupId: b.cupId, rating: b.rating, taste: b.taste, private: b.private, flavors: b.flavors, notes: b.notes, photoIds: b.photoIds, brewedAt: b.brewedAt }} />

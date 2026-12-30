@@ -44,9 +44,9 @@
 		{:else if device === 'ios'}
 			<p>In Safari auf „Teilen“ tippen, dann „Zum Home-Bildschirm“.</p>
 		{:else}
-			<p>Schon installiert? Dann öffne beandb über die App-Übersicht statt im Browser.</p>
+			<p>Schon installiert? Dann öffne sie über die App-Übersicht statt im Browser.</p>
 			<p>Sonst in Chrome im Menü ⋮ „Zum Startbildschirm hinzufügen“ und dort <strong>„Installieren“</strong> wählen. „Verknüpfung erstellen“ öffnet nur einen Tab.</p>
 		{/if}
-		{#if device === 'android'}<p class="hint">Ein altes beandb-Symbol vorher vom Startbildschirm löschen, deine Daten bleiben.</p>{/if}
+		{#if device === 'android'}<p class="hint">Ein altes Symbol vorher vom Startbildschirm löschen, deine Daten bleiben.</p>{/if}
 	</section>
 {/if}

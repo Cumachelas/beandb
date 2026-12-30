@@ -42,7 +42,7 @@
 		<div class="mb-3 flex items-center justify-between"><h2>Mühlen</h2><Btn size="sm" onclick={() => edit('muehle')}><Plus size={18} strokeWidth={3} /> Mühle</Btn></div>
 		{#if data.grinders.length}
 			<ul class="panel rows overflow-hidden">{#each data.grinders as g (g.id)}<li><button type="button" class="flex min-h-16 w-full items-center justify-between gap-3 px-4 py-2 text-left active:bg-muted" onclick={() => edit('muehle', g)}><span><span class="block font-extrabold">{g.name}</span><span class="text-sm text-muted-foreground">{[scaleText(g), uses(g.used)].filter(Boolean).join(', ')}</span></span><span class="font-bold text-leaf">Ändern</span></button></li>{/each}</ul>
-		{:else}<p class="text-muted-foreground">Mit einer Mühle merkt sich beandb den Mahlgrad pro Kaffee.</p>{/if}
+		{:else}<p class="text-muted-foreground">Mit einer Mühle bleibt der Mahlgrad pro Kaffee gemerkt.</p>{/if}
 	</section>
 	<section>
 		<div class="mb-3 flex items-center justify-between"><h2>Maschinen, Dripper, Kannen</h2><Btn size="sm" onclick={() => edit('geraet')}><Plus size={18} strokeWidth={3} /> Gerät</Btn></div>

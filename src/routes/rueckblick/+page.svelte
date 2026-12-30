@@ -16,7 +16,7 @@
 
 <Header title={r ? `Dein ${r.year}` : 'Rückblick'} back="/statistik" />
 {#if !r}
-	<Empty title="Noch kein Jahr" text="Nach den ersten Brühungen fasst beandb hier dein Kaffeejahr zusammen."><Btn variant="default" href="/bruehen">Brühen</Btn></Empty>
+	<Empty title="Noch kein Jahr" text="Nach den ersten Brühungen steht hier dein Kaffeejahr."><Btn variant="default" href="/bruehen">Brühen</Btn></Empty>
 {:else}
 	{#if data.years.length > 1}<nav class="mb-6 flex flex-wrap gap-2" aria-label="Jahr">{#each data.years as y (y)}<a href="/rueckblick?jahr={y}" class="chip" aria-current={y === r.year ? 'page' : undefined} data-sveltekit-replacestate>{y}</a>{/each}</nav>{/if}
 	<div class="grid gap-4">

@@ -3,7 +3,7 @@ import { advice } from '#lib/advice.ts';
 import { isMethod, scale } from '#lib/methods.ts';
 import { guard } from '#lib/server/action.ts';
 import {
-	getOwnBrew, getProduct, getRecipe, listBrewers, listBrews, listGrinders, listProducts, listRecipes, prefill, saveBrew
+	getOwnBrew, getProduct, getRecipe, listBrewers, listBrews, listCups, listGrinders, listProducts, listRecipes, prefill, saveBrew
 } from '#lib/server/repo.ts';
 import { listWaters } from '#lib/server/water.ts';
 import { InputError, parsePayload } from '#lib/server/validate.ts';
@@ -52,6 +52,7 @@ export const load = ({ url, locals }) => {
 		brewers: listBrewers(wanted),
 		waters: listWaters().map((w) => w.name),
 		bags: product.bags,
+		cups: listCups(),
 		flavors: product.flavors,
 		prefill: filled,
 		tips: filled.last ? advice(wanted, filled.last) : [],

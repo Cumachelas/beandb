@@ -104,7 +104,7 @@
 	}
 </script>
 
-<section aria-label="Timer" class="z-10 grid gap-3 rounded-brutalist border-2 border-foreground p-4 text-ink bg-success shadow-brutalist {running ? 'sticky top-2' : ''}">
+<section aria-label="Timer" class="shine z-10 grid gap-3 rounded-brutalist border-2 border-foreground p-4 text-ink bg-success shadow-brutalist {running ? 'sticky top-2' : ''}">
 	<div class="flex items-center justify-between gap-3">
 		<span class="display figures text-[4.25rem]" role="timer">{time(seconds)}</span>
 		<div class="flex gap-2">

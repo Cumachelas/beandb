@@ -1,7 +1,8 @@
-<!-- Hauptmenü: am grossen Bildschirm feste Spalte rechts, am Handy ein Blatt von rechts -->
+<!-- Hauptmenü: am grossen Bildschirm feste Spalte links, am Handy ein Blatt von links -->
 <script lang="ts">
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
+	import CupSoda from '@lucide/svelte/icons/cup-soda';
 	import Coffee from '@lucide/svelte/icons/coffee';
 	import Droplets from '@lucide/svelte/icons/droplets';
 	import FlaskConical from '@lucide/svelte/icons/flask-conical';
@@ -29,6 +30,7 @@
 	];
 	const more = $derived([
 		{ href: '/geraete', label: 'Mühlen und Geräte', icon: Wrench },
+		{ href: '/tassen', label: 'Tassen', icon: CupSoda },
 		{ href: '/pflege', label: 'Pflege', icon: Sparkles, badge: due ? `${due} fällig` : '' },
 		{ href: '/wasser', label: 'Wasser', icon: Droplets },
 		{ href: '/verkostung', label: 'Blind verkosten', icon: FlaskConical },
@@ -41,7 +43,7 @@
 <ul class="grid gap-1">
 	{#each main as l (l.href)}
 		{const on = $derived(l.match.test(path))}
-		<li><a href={l.href} onclick={onpick} aria-current={on ? 'page' : undefined} class="flex min-h-12 items-center gap-3 rounded-brutalist border-2 px-3 text-lg font-extrabold {on ? 'border-foreground bg-secondary text-secondary-foreground' : 'border-transparent hover:bg-muted active:bg-muted'}"><l.icon size={22} strokeWidth={2.5} />{l.label}</a></li>
+		<li><a href={l.href} onclick={onpick} aria-current={on ? 'page' : undefined} class="flex min-h-12 items-center gap-3 rounded-brutalist border-2 px-3 text-lg {on ? 'border-foreground bg-secondary text-secondary-foreground' : 'border-transparent hover:bg-muted active:bg-muted'}"><l.icon size={22} strokeWidth={2.5} /><span class="comic">{l.label}</span></a></li>
 	{/each}
 </ul>
 <ul class="mt-3 grid border-t-2 border-border pt-3">

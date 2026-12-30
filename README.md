@@ -1,6 +1,6 @@
 # beandb
 
-Private Webapp für Kaffees, Rezepte und Brühungen. Gebaut fürs Handy, läuft als systemd-Dienst in einem LXC.
+Private Webapp für Kaffees, Rezepte, Brühungen und Tassen. Gebaut fürs Handy, läuft als systemd-Dienst in einem LXC.
 
 SvelteKit, SQLite (Drizzle), Tailwind, Bedienelemente von [NeoBr UI](https://www.npmjs.com/package/@neobr/svelte). Fotos liegen als Dateien neben der Datenbank.
 
@@ -97,7 +97,7 @@ In Chrome anmelden, unter „Menü“ → „Einstellungen“ auf „Als App ins
 ## Nutzer
 
 Es gibt keine Registrierung. Wer verwalten darf, legt Nutzer unter „Menü“ → „Nutzer“ an.
-Hersteller, Kaffees, Packungen, Rezepte, Geräte, Pflege und Wasser sind gemeinsam. Brühungen sehen alle Nutzer, ändern kann sie nur, wer sie erfasst hat.
+Hersteller, Kaffees, Packungen, Rezepte, Geräte, Tassen, Pflege und Wasser sind gemeinsam. Brühungen sehen alle Nutzer, ändern kann sie nur, wer sie erfasst hat.
 Mit dem Häkchen „Privat“ beim Brühen bleibt eine Brühung verborgen. Verkostungen, Favoriten und Wunschliste sind persönlich.
 
 Brühungen aus der Zeit vor 2.1.1 bleiben privat, wenn das Teilen damals nicht eingeschaltet war. Unter „Einstellungen“ → „Wer sieht was“ lassen sie sich auf einmal freigeben.
@@ -162,6 +162,6 @@ npm test && npm run check
 Neue Zubereitungsart: Eintrag in `src/lib/methods.ts` und eine Farbe `--m-…` in `src/app.css`, eine Migration ist nicht nötig.
 Vorschläge für Länder, Varietäten, Aufbereitungen und Aromen stehen in `src/lib/coffee.ts`, die Schrittweiten der Mühlen in `src/lib/grind.ts`.
 Die mitgelieferten Rezepte legt `drizzle/0005_packungen_privat.sql` einmalig an, danach sind es normale Einträge.
-Farben für hell und dunkel stehen als Variablen oben in `src/app.css`.
+Farben für hell und dunkel, Rundungen und Schriften stehen oben in `src/app.css`. Überschriften nutzen Grandstander, der Rest Archivo.
 Vorschläge für die Pflege stehen in `src/lib/care.ts`, die Richtwerte fürs Wasser in `src/lib/water.ts`.
 Schemaänderung: `src/lib/server/schema.ts` anpassen, dann `npm run db:generate`.

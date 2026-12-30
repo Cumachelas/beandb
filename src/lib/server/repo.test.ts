@@ -157,6 +157,36 @@ describe('Packung öffnen und nachwiegen', () => {
 	});
 });
 
+describe('Tassen', () => {
+	it('hängen an der Brühung und überleben deren Löschen, umgekehrt auch', async () => {
+		const cup = await repo.saveCup(anna, { name: 'Blaue', origin: 'Lissabon' });
+		await expect(repo.saveCup(anna, { name: 'BLAUE' })).rejects.toThrow('gibt es schon');
+		const a = await repo.saveBrew(anna, 'v60', v60({ productId: kieni, cupId: cup }));
+		const b = await repo.saveBrew(anna, 'v60', v60({ productId: kieni, newCup: 'Grüne' }));
+		const again = await repo.saveBrew(anna, 'v60', v60({ productId: kieni, newCup: 'grüne', cupId: cup }));
+		expect(repo.getBrew(a, ben)).toMatchObject({ cup: 'Blaue', cupOrigin: 'Lissabon', cupPhoto: null });
+		expect(repo.getBrew(again, anna)!.cupId).toBe(repo.getBrew(b, anna)!.cupId);
+		expect(repo.listCups().map((c) => [c.name, c.used]).sort()).toEqual([['Blaue', 1], ['Grüne', 2]]);
+		expect(repo.listAllBrews(ben, { cupId: cup }).map((x) => x.id)).toEqual([a]);
+		await repo.saveBrew(anna, 'v60', v60({ productId: kieni, cupId: 9999 }), a);
+		expect(repo.getBrew(a, anna)!.cupId).toBeNull();
+		await repo.deleteCup(anna, repo.getBrew(b, anna)!.cupId!);
+		expect(repo.getBrew(b, anna)).toMatchObject({ cupId: null, cup: null });
+		for (const id of [a, b, again]) await repo.deleteBrew(anna, id);
+		await repo.deleteCup(anna, cup);
+	});
+});
+
+describe('Getränk', () => {
+	it('bleibt fürs nächste Mal und lässt sich suchen', async () => {
+		const values = { dose: 18, yield: 36, time: 28, params: { drink: 'Cappuccino' }, steps: [] };
+		const id = await repo.saveBrew(anna, 'espresso', { productId: kieni, values });
+		expect(repo.prefill(anna, kieni, 'espresso').values.params.drink).toBe('Cappuccino');
+		expect(repo.listBrews(anna, { q: 'cappu' }).map((b) => b.id)).toEqual([id]);
+		await repo.deleteBrew(anna, id);
+	});
+});
+
 describe('Mühlen', () => {
 	it('prüfen Schrittweite und Skala', () => {
 		repo.saveGrinder({ name: 'Niche', parts: 4, min: 0, max: 50 });

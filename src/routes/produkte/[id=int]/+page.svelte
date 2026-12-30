@@ -98,7 +98,7 @@
 								<p class="text-lg font-extrabold">{b.roastDate ? `Geröstet ${isoDate(b.roastDate)}` : 'Ohne Röstdatum'}</p>
 								<p class="text-muted-foreground">{[age != null ? (age === 0 ? 'heute' : age === 1 ? '1 Tag alt' : `${age} Tage alt`) : '', b.weight ? `${num(b.weight)} g` : '', b.price != null ? francs(b.price) : '', b.frozenAt ? (b.thawedAt ? `war eingefroren bis ${isoDate(b.thawedAt)}` : `im Gefrierfach seit ${isoDate(b.frozenAt)}`) : '', b.openedAt ? `offen seit ${ago(b.openedAt).replace(/^vor/, '')}` : ''].filter(Boolean).join(', ')}</p>
 							</div>
-							<span class="flex shrink-0 flex-col items-end gap-1.5">{#if !b.openedAt}<span class="rounded-[4px] border-2 border-foreground px-2 text-sm font-bold">Zu</span>{/if}<Fresh bag={b} roastFor={p.roastFor} roast={p.roast} /></span>
+							<span class="flex shrink-0 flex-col items-end gap-1.5">{#if !b.openedAt}<span class="rounded-lg border-2 border-foreground px-2 text-sm font-bold">Zu</span>{/if}<Fresh bag={b} roastFor={p.roastFor} roast={p.roast} /></span>
 						</div>
 						{#if b.openedAt && left != null && b.weight}
 							<div class="mt-3 h-4 overflow-hidden rounded-full border-2 border-foreground"><div class="h-full bg-foreground" style="width: {(left / b.weight) * 100}%"></div></div>

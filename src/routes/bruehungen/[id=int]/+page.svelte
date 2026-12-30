@@ -8,6 +8,7 @@
 	import { enhance } from '$app/forms';
 	import { RATING, TASTE, tasteLine } from '#lib/advice.ts';
 	import Btn from '#lib/components/Btn.svelte';
+	import CupArt from '#lib/components/CupArt.svelte';
 	import CoffeeArt from '#lib/components/CoffeeArt.svelte';
 	import ConfirmButton from '#lib/components/ConfirmButton.svelte';
 	import Fresh from '#lib/components/Fresh.svelte';
@@ -20,7 +21,7 @@
 	import Tips from '#lib/components/Tips.svelte';
 	import ValueList from '#lib/components/ValueList.svelte';
 	import { beanAge, dateTime, francs, num, time } from '#lib/format.ts';
-	import { METHODS } from '#lib/methods.ts';
+	import { drinkName } from '#lib/methods.ts';
 	import { shareText } from '#lib/values.ts';
 
 	let { data } = $props();
@@ -45,7 +46,7 @@
 	});
 </script>
 
-<Header title={METHODS[b.method].name} back="/bruehungen" sub="{dateTime(b.brewedAt)}{b.mine ? '' : `, von ${b.by}`}"><MethodBadge method={b.method} size={52} /></Header>
+<Header title="{b.product} {drinkName(b.method, b.params)}" back="/bruehungen" sub="{dateTime(b.brewedAt)}{b.mine ? '' : `, von ${b.by}`}"><MethodBadge method={b.method} size={52} /></Header>
 
 <div class="grid gap-7">
 	{#if b.private}<p class="-mb-3 flex items-center gap-2 font-semibold text-muted-foreground"><Lock size={18} strokeWidth={2.75} /> Privat, nur für dich sichtbar</p>{/if}
@@ -78,6 +79,13 @@
 
 	<Tips tips={data.tips} title="Beim nächsten Mal" />
 	<Gallery ids={b.photoIds} alt="Foto der Brühung" />
+
+	{#if b.cupId && b.cup}
+		<a href="/tassen/{b.cupId}" class="panel lift flex items-center gap-3 overflow-hidden">
+			<CupArt photo={b.cupPhoto} id={b.cupId} class="size-20 shrink-0 border-r-2 border-foreground" />
+			<span class="min-w-0 flex-1 py-2 pr-3"><span class="block text-sm text-muted-foreground">Getrunken aus</span><span class="block truncate text-lg font-extrabold">{b.cup}</span>{#if b.cupOrigin}<span class="block truncate text-sm text-muted-foreground">{b.cupOrigin}</span>{/if}</span>
+		</a>
+	{/if}
 
 	{#if b.recipeId && b.recipe}<Btn href="/rezepte/{b.recipeId}"><BookOpen size={18} strokeWidth={2.75} /> Rezept: {b.recipe}</Btn>{/if}
 

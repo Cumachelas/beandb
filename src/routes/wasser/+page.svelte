@@ -46,7 +46,7 @@
 				</li>
 			{/each}
 		</ul>
-	{:else}<p>Kaffee ist fast nur Wasser. Trag dein Leitungswasser ein, die Härte steht auf der Website deiner Gemeinde. beandb sagt dir, ob es passt und wie du es verdünnst.</p>{/if}
+	{:else}<p>Kaffee ist fast nur Wasser. Trag dein Leitungswasser ein, die Härte steht auf der Website deiner Gemeinde. Dann siehst du, ob es passt und wie du es verdünnst.</p>{/if}
 	<section class="panel p-4">
 		<h2 class="mb-2">Was gut passt</h2>
 		<p><strong>GH {range(TARGET.gh)}</strong> löst die Aromen aus dem Kaffee.</p>

@@ -8,7 +8,7 @@ import { db } from './db.ts';
 import { photos } from './schema.ts';
 import { InputError } from './validate.ts';
 
-export type Owner = { roasterId: number } | { productId: number } | { brewId: number };
+export type Owner = { roasterId: number } | { productId: number } | { brewId: number } | { cupId: number };
 
 /** Grösste Datei, die angenommen wird. Die App verkleinert Fotos schon vor dem Senden auf etwa 1 MB. */
 const MAX_BYTES = 15_000_000;
@@ -31,10 +31,11 @@ const removeFiles = (ids: string[]) =>
 function whereOwner(o: Owner) {
 	if ('roasterId' in o) return eq(photos.roasterId, o.roasterId);
 	if ('productId' in o) return eq(photos.productId, o.productId);
+	if ('cupId' in o) return eq(photos.cupId, o.cupId);
 	return eq(photos.brewId, o.brewId);
 }
 
-const unowned = and(isNull(photos.roasterId), isNull(photos.productId), isNull(photos.brewId));
+const unowned = and(isNull(photos.roasterId), isNull(photos.productId), isNull(photos.brewId), isNull(photos.cupId));
 
 export const photoBytes = () => Number(db.select({ n: sum(photos.bytes) }).from(photos).get()?.n ?? 0);
 /** Freier Platz auf der Platte. Unbekannt gilt als genug. */

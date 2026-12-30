@@ -108,6 +108,16 @@ export const brewers = sqliteTable('brewers', {
 	createdAt: createdAt()
 });
 
+/** Trinkgefässe */
+export const cups = sqliteTable('cups', {
+	id: id(),
+	name: text().notNull(),
+	/** Woher sie kommt: Töpferei, Laden, Reise, Geschenk */
+	origin: text(),
+	notes: text(),
+	createdAt: createdAt()
+});
+
 /** Wiederkehrende Pflege einer Mühle oder eines Geräts */
 export const cares = sqliteTable('cares', {
 	id: id(),
@@ -179,6 +189,7 @@ export const brews = sqliteTable('brews', {
 	recipeId: integer().references(() => recipes.id, { onDelete: 'set null' }),
 	...values(),
 	bagId: integer().references(() => bags.id, { onDelete: 'set null' }),
+	cupId: integer().references(() => cups.id, { onDelete: 'set null' }),
 	rating: integer(),
 	taste: text({ mode: 'json' }).$type<TasteScores>().notNull().default({}),
 	flavors: text({ mode: 'json' }).$type<string[]>().notNull().default([]),
@@ -191,6 +202,7 @@ export const brews = sqliteTable('brews', {
 	index('brews_user_time').on(t.userId, t.brewedAt),
 	index('brews_product').on(t.productId),
 	index('brews_bag').on(t.bagId),
+	index('brews_cup').on(t.cupId),
 	uniqueIndex('brews_client_key').on(t.userId, t.clientKey)
 ]);
 
@@ -201,11 +213,13 @@ export const photos = sqliteTable('photos', {
 	roasterId: integer().references(() => roasters.id, { onDelete: 'cascade' }),
 	productId: integer().references(() => products.id, { onDelete: 'cascade' }),
 	brewId: integer().references(() => brews.id, { onDelete: 'cascade' }),
+	cupId: integer().references(() => cups.id, { onDelete: 'cascade' }),
 	/** Platz auf der Platte, beide Grössen zusammen */
 	bytes: integer(),
 	createdAt: createdAt()
 }, (t) => [
 	index('photos_roaster').on(t.roasterId),
 	index('photos_product').on(t.productId),
-	index('photos_brew').on(t.brewId)
+	index('photos_brew').on(t.brewId),
+	index('photos_cup').on(t.cupId)
 ]);

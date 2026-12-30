@@ -34,7 +34,7 @@
 				<li class="flex items-baseline gap-4 px-4 py-3">
 					<span class="figures w-11 shrink-0 text-lg font-black">{time(s.at)}</span>
 					<span class="flex-1 font-medium">{stepText(s) || '–'}</span>
-					{#if s.valve}<span class="shrink-0 rounded-[4px] border-2 border-foreground px-1.5 text-sm font-bold {s.valve === 'zu' ? 'bg-foreground text-background' : ''}">Ventil {s.valve}</span>{/if}
+					{#if s.valve}<span class="shrink-0 rounded-lg border-2 border-foreground px-1.5 text-sm font-bold {s.valve === 'zu' ? 'bg-foreground text-background' : ''}">Ventil {s.valve}</span>{/if}
 				</li>
 			{/each}
 		</ol>

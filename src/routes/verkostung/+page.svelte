@@ -20,7 +20,7 @@
 		<Empty title="Zwei Kaffees braucht es" text="Erfasse mindestens zwei Kaffees, dann kannst du sie blind gegeneinander antreten lassen."><Btn variant="default" href="/produkte/neu">Kaffee erfassen</Btn></Empty>
 	{:else}
 		<section class="grid gap-4">
-			<p>Jemand schenkt ein, du probierst, ohne zu wissen, was drin ist. Erst nach deinen Noten löst beandb auf.</p>
+			<p>Jemand schenkt ein, du probierst, ohne zu wissen, was drin ist. Aufgelöst wird erst nach deinen Noten.</p>
 			<fieldset class="min-w-0">
 				<legend class="label">Welche Kaffees? {picked.length ? `(${picked.length})` : ''}</legend>
 				{#if data.products.length > 8}<input type="search" class="field mb-3" aria-label="Kaffee suchen" placeholder="Suchen" bind:value={q} />{/if}
@@ -28,7 +28,7 @@
 					{#each list as p (p.id)}
 						{const on = $derived(picked.includes(p.id))}
 						<button type="button" aria-pressed={on} class="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left" onclick={() => toggle(p.id)}>
-							<span class="grid size-7 shrink-0 place-items-center rounded-[4px] border-2 border-foreground {on ? 'bg-secondary text-ink' : ''}">{#if on}<Check size={18} strokeWidth={3.5} />{/if}</span>
+							<span class="grid size-7 shrink-0 place-items-center rounded-lg border-2 border-foreground {on ? 'bg-secondary text-ink' : ''}">{#if on}<Check size={18} strokeWidth={3.5} />{/if}</span>
 							<span class="min-w-0"><span class="block truncate font-extrabold">{p.name}</span><span class="block truncate text-sm text-muted-foreground">{p.roaster}{p.open ? ', offen' : ''}</span></span>
 						</button>
 					{/each}

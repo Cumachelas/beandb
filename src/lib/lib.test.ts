@@ -11,7 +11,7 @@ import { newCups } from './tasting.ts';
 import { credit, shareText } from './values.ts';
 import { dilute, fromPpm, toPpm, waterVerdict } from './water.ts';
 import { isPublic } from './server/fetch-public.ts';
-import { emptyValues, extraction, ratio, scale } from './methods.ts';
+import { drinkName, emptyValues, extraction, ratio, scale } from './methods.ts';
 import { DEFAULT_SETTINGS, readSettings } from './settings.ts';
 import { buckets, streak, summarize, yearRecap, type StatBrew } from './stats.ts';
 import { brewValues, InputError, originList, scale as step, tags, tasteScores, website } from './server/validate.ts';
@@ -44,6 +44,12 @@ describe('Mahlgrad', () => {
 		expect(scaleText(none)).toBe('');
 		expect(scaleText(g)).toBe('Skala 0 bis 40, Schritte von 1/3');
 		expect(grindText(24.25, 4)).toBe('24 1/4');
+	});
+});
+
+describe('Getränkeart', () => {
+	it('nennt das Getränk, sonst die Methode', () => {
+		expect([drinkName('espresso', { drink: 'Cappuccino' }), drinkName('espresso', { drink: 'Pur' }), drinkName('v60', {})]).toEqual(['Cappuccino', 'Espresso', 'V60']);
 	});
 });
 

@@ -9,7 +9,7 @@
 </script>
 
 {#if isFrozen(bag, at)}
-	<span class="inline-flex items-center rounded-[4px] bg-[#bfe3ff] px-2 py-0.5 text-sm font-bold text-ink">Eingefroren</span>
+	<span class="inline-flex items-center rounded-lg bg-[#bfe3ff] px-2 py-0.5 text-sm font-bold text-ink">Eingefroren</span>
 {:else if f}
-	<span class="inline-flex items-center rounded-[4px] px-2 py-0.5 text-sm font-bold text-ink {colors[f.state]}">{f.label}</span>
+	<span class="inline-flex items-center rounded-lg px-2 py-0.5 text-sm font-bold text-ink {colors[f.state]}">{f.label}</span>
 {/if}

@@ -5,7 +5,7 @@ import { isoDay as localDay } from '../format.ts';
 import { emptyValues, METHODS, type BrewValues, type MethodId } from '../methods.ts';
 import { db, outer } from './db.ts';
 import { photoIds, setPhotos } from './photos.ts';
-import { bags, brewers, brews, careLog, cares, grinders, marks, photos, products, recipes, roasters, users, waters } from './schema.ts';
+import { bags, brewers, brews, careLog, cares, cups, grinders, marks, photos, products, recipes, roasters, users, waters } from './schema.ts';
 import {
 	brewValues, InputError, isoDay, number, oneOf, originList, photoList, required, rowId, scale, tags, tasteScores, text, website
 } from './validate.ts';
@@ -15,6 +15,9 @@ export type MarkKind = 'favorit' | 'wunsch';
 
 const productPhoto = (id: typeof products.id | typeof brews.productId) =>
 	sql<string | null>`(SELECT id FROM photos WHERE photos.productId = ${outer(id)} ORDER BY photos.createdAt LIMIT 1)`;
+
+/** Eigenes Foto der Brühung, sonst das vom Kaffee */
+const brewPhoto = sql<string | null>`coalesce((SELECT id FROM photos WHERE photos.brewId = ${outer(brews.id)} ORDER BY photos.createdAt LIMIT 1), ${productPhoto(brews.productId)})`;
 
 // ---------- Packungen ----------
 
@@ -95,6 +98,23 @@ export const listBrewers = (method?: MethodId) =>
 	}).from(brewers).where(method ? eq(brewers.method, method) : undefined).orderBy(sql`${brewers.name} COLLATE NOCASE`).all();
 export type Brewer = ReturnType<typeof listBrewers>[number];
 
+// ---------- Tassen ----------
+
+/** Zuletzt benutzte zuerst, dann die neuen */
+export const listCups = () =>
+	db.select({
+		id: cups.id, name: cups.name, origin: cups.origin,
+		photo: sql<string | null>`(SELECT id FROM photos WHERE photos.cupId = ${outer(cups.id)} LIMIT 1)`,
+		used: sql<number>`(SELECT count(*) FROM brews WHERE brews.cupId = ${outer(cups.id)})`
+	}).from(cups).orderBy(desc(sql`coalesce((SELECT max(brewedAt) FROM brews WHERE brews.cupId = ${outer(cups.id)}), ${cups.createdAt})`), desc(cups.id)).all();
+export type CupItem = ReturnType<typeof listCups>[number];
+
+export function getCup(id: number) {
+	const row = db.select().from(cups).where(eq(cups.id, id)).get();
+	return row && { ...row, photoIds: photoIds({ cupId: id }) };
+}
+export type CupEntry = NonNullable<ReturnType<typeof getCup>>;
+
 // ---------- Brühungen ----------
 
 /** Eigene, und von den anderen alles ausser Privatem */
@@ -103,9 +123,9 @@ const brewItem = {
 	id: brews.id, method: brews.method, dose: brews.dose, yield: brews.yield, time: brews.time, params: brews.params, grind: brews.grind,
 	grinderId: brews.grinderId, rating: brews.rating, taste: brews.taste, private: brews.private, notes: brews.notes, brewedAt: brews.brewedAt,
 	roastDate: bags.roastDate, frozenAt: bags.frozenAt, thawedAt: bags.thawedAt, productId: brews.productId, product: products.name, roaster: roasters.name, userId: brews.userId, by: users.name,
-	photo: productPhoto(brews.productId)
+	photo: brewPhoto
 };
-export interface BrewFilter { productId?: number; method?: MethodId; rating?: number; q?: string; limit?: number; offset?: number }
+export interface BrewFilter { productId?: number; cupId?: number; method?: MethodId; rating?: number; q?: string; limit?: number; offset?: number }
 
 function brewQuery(where: SQL | undefined, f: BrewFilter) {
 	const like = f.q ? `%${f.q.replace(/[\\%_]/g, '\\$&')}%` : null;
@@ -115,9 +135,10 @@ function brewQuery(where: SQL | undefined, f: BrewFilter) {
 		.where(and(
 			where,
 			f.productId ? eq(brews.productId, f.productId) : undefined,
+			f.cupId ? eq(brews.cupId, f.cupId) : undefined,
 			f.method ? eq(brews.method, f.method) : undefined,
 			f.rating ? sql`${brews.rating} >= ${f.rating}` : undefined,
-			like ? sql`(${products.name} LIKE ${like} ESCAPE '\\' OR ${roasters.name} LIKE ${like} ESCAPE '\\' OR ${brews.notes} LIKE ${like} ESCAPE '\\' OR ${brews.flavors} LIKE ${like} ESCAPE '\\')` : undefined
+			like ? sql`(${products.name} LIKE ${like} ESCAPE '\\' OR ${roasters.name} LIKE ${like} ESCAPE '\\' OR ${brews.notes} LIKE ${like} ESCAPE '\\' OR ${brews.flavors} LIKE ${like} ESCAPE '\\' OR json_extract(${brews.params}, '$.drink') LIKE ${like} ESCAPE '\\')` : undefined
 		))
 		.orderBy(desc(brews.brewedAt), desc(brews.id)).limit(f.limit ?? 500).offset(f.offset ?? 0).all();
 }
@@ -134,12 +155,12 @@ export const publishBrews = (userId: number) => db.update(brews).set({ private: 
 export function getBrew(id: number, userId: number) {
 	const row = db.select({
 		...getTableColumns(brews), product: products.name, roaster: roasters.name, roasterId: products.roasterId, grinder: grinders.name, brewer: brewers.name,
-		recipe: recipes.name, by: users.name, roastDate: bags.roastDate, frozenAt: bags.frozenAt, thawedAt: bags.thawedAt, bagPrice: bags.price, bagWeight: bags.weight
+		recipe: recipes.name, cup: cups.name, cupOrigin: cups.origin, by: users.name, roastDate: bags.roastDate, frozenAt: bags.frozenAt, thawedAt: bags.thawedAt, bagPrice: bags.price, bagWeight: bags.weight
 	}).from(brews).innerJoin(products, eq(products.id, brews.productId)).innerJoin(roasters, eq(roasters.id, products.roasterId))
 		.innerJoin(users, eq(users.id, brews.userId)).leftJoin(bags, eq(bags.id, brews.bagId)).leftJoin(brewers, eq(brewers.id, brews.brewerId))
-		.leftJoin(grinders, eq(grinders.id, brews.grinderId)).leftJoin(recipes, eq(recipes.id, brews.recipeId))
+		.leftJoin(grinders, eq(grinders.id, brews.grinderId)).leftJoin(recipes, eq(recipes.id, brews.recipeId)).leftJoin(cups, eq(cups.id, brews.cupId))
 		.where(and(eq(brews.id, id), visible(userId))).get();
-	return row && { ...row, mine: row.userId === userId, photoIds: photoIds({ brewId: id }) };
+	return row && { ...row, mine: row.userId === userId, photoIds: photoIds({ brewId: id }), cupPhoto: row.cupId ? (photoIds({ cupId: row.cupId })[0] ?? null) : null };
 }
 export function getOwnBrew(id: number, userId: number) {
 	const brew = getBrew(id, userId);
@@ -240,13 +261,13 @@ function ownShop(url: string, roaster: string): string | null {
 	return words.some((w) => plain(hostname).includes(w)) ? origin : null;
 }
 
-const exists = (table: typeof products | typeof brewers | typeof recipes | typeof users, id: number | null) =>
+const exists = (table: typeof products | typeof brewers | typeof cups | typeof recipes | typeof users, id: number | null) =>
 	id != null && !!db.select({ id: table.id }).from(table).where(eq(table.id, id)).get();
 
-const byName = (table: typeof roasters | typeof grinders, name: string) =>
+const byName = (table: typeof roasters | typeof grinders | typeof cups, name: string) =>
 	db.select({ id: table.id }).from(table).where(sql`${table.name} = ${name} COLLATE NOCASE`).get();
 
-function findOrCreate(table: typeof roasters | typeof grinders, name: string): number {
+function findOrCreate(table: typeof roasters | typeof grinders | typeof cups, name: string): number {
 	return byName(table, name)?.id ?? db.insert(table).values({ name }).returning({ id: table.id }).get().id;
 }
 
@@ -366,6 +387,17 @@ export async function saveRoaster(userId: number, p: Obj, id?: number): Promise<
 	return saved;
 }
 
+export async function saveCup(userId: number, p: Obj, id?: number): Promise<number> {
+	const data = { name: required(p.name, 'Name', 80), origin: text(p.origin, 'Herkunft'), notes: text(p.notes, 'Notiz', 2000) };
+	const pics = photoList(p.photoIds, 1);
+	const twin = byName(cups, data.name);
+	if (twin && twin.id !== id) throw new InputError(`„${data.name}“ gibt es schon.`);
+	if (id) db.update(cups).set(data).where(eq(cups.id, id)).run();
+	const saved = id ?? db.insert(cups).values(data).returning({ id: cups.id }).get().id;
+	await setPhotos({ cupId: saved }, userId, pics);
+	return saved;
+}
+
 export function saveGrinder(p: Obj, id?: number) {
 	const data = {
 		name: required(p.name, 'Name', 80), parts: scale(p.parts, 1, 4), min: number(p.min, 'Feinste Stufe', 0, 10_000), max: number(p.max, 'Gröbste Stufe', 0, 10_000),
@@ -418,6 +450,8 @@ export async function saveBrew(userId: number, method: MethodId, p: Obj, id?: nu
 		rating: scale(p.rating, 1, 5), taste: tasteScores(p.taste), private: p.private === true,
 		flavors: tags(p.flavors, 'Aromen'), notes: text(p.notes, 'Notiz', 2000)
 	};
+	const newCup = text(p.newCup, 'Tasse', 80);
+	const wantedCup = rowId(p.cupId);
 	const newBag = p.newBag ? bagData(p.newBag) : null;
 	const brewedAt = number(p.brewedAt, 'Zeitpunkt', 0, Date.now() + 86_400_000);
 
@@ -431,14 +465,15 @@ export async function saveBrew(userId: number, method: MethodId, p: Obj, id?: nu
 		const bagId = newBag && hasBag(newBag)
 			? db.insert(bags).values({ ...newBag, productId }).returning({ id: bags.id }).get().id
 			: wantedBag ? db.select({ id: bags.id }).from(bags).where(and(eq(bags.id, wantedBag), eq(bags.productId, productId))).get()?.id ?? null : null;
+		const cupId = newCup ? findOrCreate(cups, newCup) : exists(cups, wantedCup) ? wantedCup : null;
 		// Wer daraus brüht, hat sie geöffnet
 		if (bagId) openBag(bagId, brewedAt || Date.now());
 		if (id) {
-			db.update(brews).set({ ...data, ...values, bagId, ...(brewedAt ? { brewedAt } : {}) }).where(and(eq(brews.id, id), eq(brews.userId, userId))).run();
+			db.update(brews).set({ ...data, ...values, bagId, cupId, ...(brewedAt ? { brewedAt } : {}) }).where(and(eq(brews.id, id), eq(brews.userId, userId))).run();
 			return id;
 		}
 		return db.insert(brews).values({
-			...data, ...values, bagId, userId, productId, method, clientKey, recipeId: exists(recipes, recipeId) ? recipeId : null, brewedAt: brewedAt || Date.now()
+			...data, ...values, bagId, cupId, userId, productId, method, clientKey, recipeId: exists(recipes, recipeId) ? recipeId : null, brewedAt: brewedAt || Date.now()
 		}).returning({ id: brews.id }).get().id;
 	});
 	await setPhotos({ brewId: saved }, userId, pics);
@@ -473,6 +508,10 @@ export function deleteGrinder(id: number) {
 	db.delete(grinders).where(eq(grinders.id, id)).run();
 }
 
+export async function deleteCup(userId: number, id: number) {
+	await setPhotos({ cupId: id }, userId, []);
+	db.delete(cups).where(eq(cups.id, id)).run();
+}
 export const deleteBrewer = (id: number) => db.delete(brewers).where(eq(brewers.id, id)).run();
 export const deleteRecipe = (id: number) => db.delete(recipes).where(eq(recipes.id, id)).run();
 
@@ -483,8 +522,8 @@ export async function deleteBrew(userId: number, id: number) {
 }
 
 export function canSeePhoto(id: string, userId: number): boolean {
-	const p = db.select({ userId: photos.userId, roasterId: photos.roasterId, productId: photos.productId, brewId: photos.brewId }).from(photos).where(eq(photos.id, id)).get();
-	return !!p && (p.userId === userId || p.roasterId != null || p.productId != null || (p.brewId != null && !!getBrew(p.brewId, userId)));
+	const p = db.select({ userId: photos.userId, roasterId: photos.roasterId, productId: photos.productId, brewId: photos.brewId, cupId: photos.cupId }).from(photos).where(eq(photos.id, id)).get();
+	return !!p && (p.userId === userId || p.roasterId != null || p.productId != null || p.cupId != null || (p.brewId != null && !!getBrew(p.brewId, userId)));
 }
 
 // ---------- Export ----------
@@ -492,13 +531,13 @@ export function canSeePhoto(id: string, userId: number): boolean {
 /** Alle eigenen Brühungen mit Namen statt Nummern, für den Export */
 export function exportBrews(userId: number) {
 	return db.select({
-		...getTableColumns(brews), product: products.name, roaster: roasters.name, roastDate: bags.roastDate, grinder: grinders.name, brewer: brewers.name, recipe: recipes.name
+		...getTableColumns(brews), product: products.name, roaster: roasters.name, roastDate: bags.roastDate, grinder: grinders.name, brewer: brewers.name, recipe: recipes.name, cup: cups.name
 	}).from(brews).innerJoin(products, eq(products.id, brews.productId)).innerJoin(roasters, eq(roasters.id, products.roasterId))
 		.leftJoin(bags, eq(bags.id, brews.bagId)).leftJoin(grinders, eq(grinders.id, brews.grinderId)).leftJoin(brewers, eq(brewers.id, brews.brewerId))
-		.leftJoin(recipes, eq(recipes.id, brews.recipeId)).where(eq(brews.userId, userId)).orderBy(asc(brews.brewedAt)).all();
+		.leftJoin(recipes, eq(recipes.id, brews.recipeId)).leftJoin(cups, eq(cups.id, brews.cupId)).where(eq(brews.userId, userId)).orderBy(asc(brews.brewedAt)).all();
 }
 export const exportShared = () => ({
 	roasters: db.select().from(roasters).all(), products: db.select().from(products).all(), bags: db.select().from(bags).all(),
-	recipes: db.select().from(recipes).all(), grinders: db.select().from(grinders).all(), brewers: db.select().from(brewers).all(), waters: db.select().from(waters).all(),
+	recipes: db.select().from(recipes).all(), grinders: db.select().from(grinders).all(), brewers: db.select().from(brewers).all(), waters: db.select().from(waters).all(), cups: db.select().from(cups).all(),
 	cares: db.select().from(cares).all(), careLog: db.select().from(careLog).all()
 });

@@ -1,16 +1,16 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import Bean from '#lib/components/Bean.svelte';
 	import Btn from '#lib/components/Btn.svelte';
+	import Mug from '#lib/components/Mug.svelte';
 
 	let { data, form } = $props();
 </script>
 
-<svelte:head><title>{data.setup ? 'Einrichten' : 'Anmelden'} · beandb</title></svelte:head>
+<svelte:head><title>{data.setup ? 'Einrichten' : 'Anmelden'}</title></svelte:head>
 <div class="mx-auto grid max-w-sm gap-7 pt-[12vh]">
 	<div>
-		<div class="flex text-primary"><Bean size={76} turn={-18} /><span class="-ml-3 text-success"><Bean size={56} turn={30} /></span></div>
-		<h1 class="display mt-4 text-[4rem]">beandb</h1>
+		<Mug size={104} />
+		<h1 class="mt-4 text-[2.75rem]!">{data.setup ? 'Willkommen' : 'Hallo!'}</h1>
 		{#if data.setup}<p class="mt-3 text-lg">Noch ist niemand hier. Leg dein Konto an, danach kannst du weitere Nutzer einladen.</p>{/if}
 	</div>
 	<form method="POST" class="grid gap-4" {@attach enhance()}>

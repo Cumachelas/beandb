@@ -24,7 +24,7 @@
 		</button></li>
 	{/each}
 </ul>
-<p class="hint mt-4">Kaffees, Hersteller und Rezepte teilen sich alle. Brühungen gehören jeder Person selbst.</p>
+<p class="hint mt-4">Kaffees, Hersteller, Rezepte und Tassen teilen sich alle. Brühungen sehen alle, ausser sie sind privat.</p>
 
 <Drawer bind:open={adding} title="Neuer Nutzer">
 	<ActionForm action="?/anlegen" done="Nutzer angelegt" reset ondone={() => (adding = false)}>

@@ -34,7 +34,7 @@
 	<label class="label" for={id}>{label}</label>
 	<div class="field flex flex-wrap items-center gap-1.5 p-1.5 has-focus-visible:outline-3 has-focus-visible:outline-ring">
 		{#each value as v (v)}
-			<button type="button" class="inline-flex min-h-9 items-center gap-1 rounded-[4px] bg-secondary pr-1.5 pl-2.5 text-[0.9375rem] font-semibold text-secondary-foreground" aria-label="{v} entfernen" onclick={() => toggle(v)}>{v}<X size={15} strokeWidth={3} /></button>
+			<button type="button" class="inline-flex min-h-9 items-center gap-1 rounded-lg bg-secondary pr-1.5 pl-2.5 text-[0.9375rem] font-semibold text-secondary-foreground" aria-label="{v} entfernen" onclick={() => toggle(v)}>{v}<X size={15} strokeWidth={3} /></button>
 		{/each}
 		<input {id} class="min-h-9 min-w-32 flex-1 bg-transparent px-2 outline-none" bind:value={q} placeholder={value.length ? '' : placeholder} maxlength="60" autocomplete="off" enterkeyhint="done" onkeydown={key} />
 	</div>

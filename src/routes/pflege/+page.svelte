@@ -55,7 +55,7 @@
 
 <Header title="Pflege">{#if data.gear.length}<Btn size="sm" onclick={add}><Plus size={18} strokeWidth={3} /> Aufgabe</Btn>{/if}</Header>
 {#if !data.gear.length}
-	<Empty title="Erst die Geräte" text="Trag Mühle und Maschine ein. Dann erinnert dich beandb ans Rückspülen, Entkalken und Ausbürsten."><Btn variant="default" href="/geraete">Geräte erfassen</Btn></Empty>
+	<Empty title="Erst die Geräte" text="Trag Mühle und Maschine ein. Dann erinnert dich die App ans Rückspülen, Entkalken und Ausbürsten."><Btn variant="default" href="/geraete">Geräte erfassen</Btn></Empty>
 {:else if !data.cares.length}
 	<Empty title="Sauber schmeckt besser" text="Altes Kaffeefett wird ranzig. Such dir aus, woran du erinnert werden willst."><Btn variant="default" onclick={add}>Aufgabe anlegen</Btn></Empty>
 {:else}

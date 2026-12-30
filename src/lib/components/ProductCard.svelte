@@ -21,7 +21,7 @@
 				{#if p.favorite}<Heart size={16} strokeWidth={2.75} fill="#ff6347" aria-label="Favorit" />{:else}<Bookmark size={16} strokeWidth={2.75} fill="#ffd23f" aria-label="Auf der Wunschliste" />{/if}
 			</span>
 		{/if}
-		{#if p.roastFor}<span class="absolute bottom-2 left-2 rounded-[4px] border-2 border-ink bg-white px-1.5 text-sm font-extrabold text-ink">{roastForName(p.roastFor)}</span>{/if}
+		{#if p.roastFor}<span class="absolute bottom-2 left-2 rounded-lg border-2 border-ink bg-white px-1.5 text-sm font-extrabold text-ink">{roastForName(p.roastFor)}</span>{/if}
 	</span>
 	<span class="flex flex-1 flex-col gap-0.5 p-3">
 		<span class="line-clamp-2 leading-tight font-extrabold">{p.name}</span>

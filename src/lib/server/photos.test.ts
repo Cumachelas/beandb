@@ -68,6 +68,20 @@ describe('Fotos', () => {
 		await photos.cleanupPhotos();
 		expect([stale!, fresh!, photos.photoPath(kept, false)].map((p) => existsSync(p))).toEqual([false, true, true]);
 	});
+	it('zeigt in der Liste das Foto der Brühung, sonst das vom Kaffee, und Tassenfotos allen', async () => {
+		const [coffee, brew, cup] = [await photos.savePhoto(user, small), await photos.savePhoto(user, small), await photos.savePhoto(user, small)];
+		const productId = await repo.saveProduct(user, { name: 'Bildkaffee', roaster: 'R', photoIds: [coffee] });
+		const plain = await repo.saveBrew(user, 'v60', { productId, values: {} });
+		const own = await repo.saveBrew(user, 'v60', { productId, values: {}, photoIds: [brew] });
+		const cupId = await repo.saveCup(user, { name: 'Mit Bild', photoIds: [cup] });
+		const list = new Map(repo.listBrews(user).map((b) => [b.id, b.photo]));
+		expect([list.get(plain), list.get(own)]).toEqual([coffee, brew]);
+		expect(repo.canSeePhoto(cup, user + 1)).toBe(true);
+		await photos.cleanupPhotos(0);
+		expect(existsSync(photos.photoPath(cup, true))).toBe(true);
+		await repo.deleteCup(user, cupId);
+		expect(existsSync(photos.photoPath(cup, true))).toBe(false);
+	});
 	it('trägt fehlende Grössen nach', async () => {
 		const before = photos.photoBytes();
 		sqlite.exec('UPDATE photos SET bytes = NULL');

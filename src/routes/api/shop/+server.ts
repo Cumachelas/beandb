@@ -21,7 +21,7 @@ export const POST = async ({ request, locals }) => {
 		const page = await fetchPublic(url);
 		if (!/html/i.test(page.type)) throw new InputError('Das ist keine Shop-Seite.');
 		const found = readShop(page.body.toString(/iso-8859-1|windows-1252/i.test(page.type) ? 'latin1' : 'utf8'), page.url);
-		if (!found?.name) throw new InputError('Auf der Seite steht kein Kaffee, den beandb lesen kann.');
+		if (!found?.name) throw new InputError('Auf der Seite steht kein Kaffee, der sich lesen lässt.');
 		const { image, ...coffee } = found;
 		let photoId: string | null = null;
 		if (image) {

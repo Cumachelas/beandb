@@ -37,7 +37,7 @@
 				{#if !p.flavors.length && !p.groups.length}<p>Noch kein Muster. Dafür müssen sich die Kaffees stärker unterscheiden.</p>{/if}
 				<p class="hint">Aus allen {p.rated} bewerteten Brühungen, dein Schnitt ist {one(p.avg)}. Gezeigt wird, was mindestens dreimal vorkam.</p>
 			</div>
-		{:else}<p class="text-muted-foreground">Ab 8 bewerteten Brühungen mit 3 verschiedenen Kaffees zeigt beandb, welche Röstungen, Länder und Aromen dir liegen. Bisher: {data.profile.rated} und {data.profile.coffees}.</p>{/if}
+		{:else}<p class="text-muted-foreground">Ab 8 bewerteten Brühungen mit 3 verschiedenen Kaffees siehst du, welche Röstungen, Länder und Aromen dir liegen. Bisher: {data.profile.rated} und {data.profile.coffees}.</p>{/if}
 	</section>
 {/snippet}
 
