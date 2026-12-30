@@ -53,7 +53,7 @@ describe('Zähler in Unterabfragen', () => {
 });
 
 describe('Wer sieht was', () => {
-	it('fremde Brühungen ausser privaten, ändern nie', async () => {
+	it('fremde Brühungen ausser privaten', async () => {
 		const secret = await repo.saveBrew(ben, 'v60', v60({ productId: kieni, private: true }));
 		expect(repo.getBrew(secret, anna)).toBeUndefined();
 		expect(repo.getBrew(secret, ben)).toMatchObject({ private: true, mine: true });
@@ -66,9 +66,26 @@ describe('Wer sieht was', () => {
 		await repo.deleteBrew(ben, secret);
 		expect(repo.getBrew(id, anna)).toMatchObject({ mine: false, by: 'ben' });
 		expect(repo.getOwnBrew(id, anna)).toBeUndefined();
-		repo.rateBrew(anna, id, 1);
-		await repo.deleteBrew(anna, id);
-		expect(repo.getBrew(id, ben)!.rating).toBeNull();
+	});
+	it('bearbeiten dürfen alle, was nicht privat ist', async () => {
+		const open = await repo.saveBrew(ben, 'v60', v60({ productId: kieni }));
+		const secret = await repo.saveBrew(ben, 'v60', v60({ productId: kieni, private: true, rating: 4 }));
+		const photo = (userId: number) => { const id = crypto.randomUUID(); sqlite.prepare('INSERT INTO photos (id, userId, createdAt) VALUES (?, ?, ?)').run(id, userId, Date.now()); return id; };
+		const [his, hers] = [photo(ben), photo(anna)];
+		await repo.saveBrew(ben, 'v60', v60({ productId: kieni, photoIds: [his] }), open);
+
+		// Verbergen und löschen bleibt Sache von Ben
+		await repo.saveBrew(anna, 'v60', v60({ productId: kieni, notes: 'Von Anna', private: true, photoIds: [his, hers] }), open);
+		expect(repo.getBrew(open, ben)).toMatchObject({ notes: 'Von Anna', private: false, mine: true, by: 'ben' });
+		expect(sqlite.prepare('SELECT userId FROM photos WHERE brewId = ?').pluck().all(open)).toEqual([ben, ben]);
+		repo.rateBrew(anna, open, 2);
+		await repo.deleteBrew(anna, open);
+		expect(repo.getBrew(open, ben)!.rating).toBe(2);
+
+		await expect(repo.saveBrew(anna, 'v60', v60({ productId: kieni, notes: 'Heimlich' }), secret)).rejects.toThrow('privat');
+		repo.rateBrew(anna, secret, 1);
+		expect(repo.getBrew(secret, ben)).toMatchObject({ notes: null, rating: 4, private: true });
+		for (const id of [open, secret]) await repo.deleteBrew(ben, id);
 	});
 	it('Merker sind persönlich', () => {
 		expect(repo.toggleMark(anna, hambela, 'favorit')).toBe(true);
@@ -292,7 +309,10 @@ describe('Nutzer', () => {
 		await accounts.deleteUser(eva, anna);
 	});
 	it('löscht Konto und Brühungen, aber keine Kaffees', async () => {
+		const cup = repo.listCups().length ? repo.listCups()[0]!.id : Number(sqlite.prepare("INSERT INTO cups (name, createdAt) VALUES ('Becher', 0)").run().lastInsertRowid);
+		sqlite.prepare('INSERT INTO photos (id, userId, cupId, createdAt) VALUES (?, ?, ?, 0)').run(crypto.randomUUID(), ben, cup);
 		await accounts.deleteUser(ben, anna);
+		expect(sqlite.prepare('SELECT userId FROM photos WHERE cupId = ?').pluck().all(cup)).toEqual([anna]);
 		expect(accounts.listUsers().map((u) => u.name)).toEqual(['anna']);
 		expect(repo.listProducts(anna)).toHaveLength(2);
 		expect(sqlite.pragma('foreign_key_check')).toEqual([]);

@@ -16,7 +16,6 @@
 	import Header from '#lib/components/Header.svelte';
 	import MethodBadge from '#lib/components/MethodBadge.svelte';
 	import ShareButton from '#lib/components/ShareButton.svelte';
-	import Stars from '#lib/components/Stars.svelte';
 	import TasteChart from '#lib/components/TasteChart.svelte';
 	import Tips from '#lib/components/Tips.svelte';
 	import ValueList from '#lib/components/ValueList.svelte';
@@ -57,11 +56,9 @@
 	</a>
 
 	<section class="grid gap-3">
-		{#if b.mine}
-			<form method="POST" action="?/bewerten" class="-ml-2 flex text-cherry" aria-label="Bewertung" {@attach enhance(() => ({ update }) => update({ reset: false }))}>
-				{#each [1, 2, 3, 4, 5] as n (n)}<button name="sterne" value={b.rating === n ? 0 : n} aria-label="{n} von 5 Sternen" aria-pressed={b.rating === n} class="grid h-12 w-13 touch-manipulation place-items-center"><Star size={38} strokeWidth={2} fill={b.rating && n <= b.rating ? 'currentColor' : 'none'} /></button>{/each}
-			</form>
-		{:else if b.rating}<Stars value={b.rating} size={30} />{/if}
+		<form method="POST" action="?/bewerten" class="-ml-2 flex text-cherry" aria-label="Bewertung" {@attach enhance(() => ({ update }) => update({ reset: false }))}>
+			{#each [1, 2, 3, 4, 5] as n (n)}<button name="sterne" value={b.rating === n ? 0 : n} aria-label="{n} von 5 Sternen" aria-pressed={b.rating === n} class="grid h-12 w-13 touch-manipulation place-items-center"><Star size={38} strokeWidth={2} fill={b.rating && n <= b.rating ? 'currentColor' : 'none'} /></button>{/each}
+		</form>
 		{#if b.rating}<p class="-mt-2 text-lg font-bold">{RATING[b.rating - 1]}</p>{/if}
 		{#if TASTE.some((t) => b.taste[t.key])}<TasteChart taste={b.taste} />{/if}
 		{#if b.notes}<p class="whitespace-pre-line">{b.notes}</p>{/if}
@@ -94,11 +91,13 @@
 			<Btn variant="default" size="lg" href="/bruehen?produkt={b.productId}&methode={b.method}&von={b.id}"><RotateCw size={20} strokeWidth={3} /> Nochmal so</Btn>
 			<Btn size="lg" href="/rezepte/neu?bruehung={b.id}"><BookOpen size={20} strokeWidth={2.75} /> Als Rezept speichern</Btn>
 		</div>
-		<div class="flex flex-wrap gap-3 border-t-2 border-border pt-6">
-			<Btn href="/bruehungen/{b.id}/bearbeiten"><Pencil size={18} strokeWidth={2.75} /> Bearbeiten</Btn>
+	{/if}
+	<div class="flex flex-wrap gap-3 border-t-2 border-border pt-6">
+		<Btn href="/bruehungen/{b.id}/bearbeiten"><Pencil size={18} strokeWidth={2.75} /> Bearbeiten</Btn>
+		{#if b.mine}
 			<Btn href="/bruehungen/vergleich?a={b.id}"><GitCompareArrows size={18} strokeWidth={2.75} /> Vergleichen</Btn>
 			<ShareButton title={b.product} text={shareText({ title: `${b.product}, ${b.roaster}`, method: b.method, values: b, grinder: b.grinder, brewer: b.brewer, notes: b.notes, verdict: [[b.rating ? `${b.rating} von 5 Sternen` : '', tasteLine(b.taste)].filter(Boolean).join('. ')] })} />
 			<ConfirmButton variant="ghost" title="Brühung löschen?" text="Werte, Bewertung und Fotos sind danach weg.">Löschen</ConfirmButton>
-		</div>
-	{/if}
+		{/if}
+	</div>
 </div>

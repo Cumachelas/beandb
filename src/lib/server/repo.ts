@@ -150,7 +150,7 @@ export const listSharedBrews = (userId: number, f: BrewFilter = {}) => brewQuery
 export const countPrivate = (userId: number) => db.select({ n: count() }).from(brews).where(and(eq(brews.userId, userId), eq(brews.private, true))).get()!.n;
 export const publishBrews = (userId: number) => db.update(brews).set({ private: false }).where(eq(brews.userId, userId)).run();
 
-/** Eigene Brühung, oder eine öffentliche zum Ansehen (`mine` = false) */
+/** Eigene Brühung, oder eine öffentliche von anderen (`mine` = false). Wer sie sieht, darf sie auch bearbeiten. */
 export function getBrew(id: number, userId: number) {
 	const row = db.select({
 		...getTableColumns(brews), product: products.name, roaster: roasters.name, roasterId: products.roasterId, grinder: grinders.name, brewer: brewers.name,
@@ -438,6 +438,8 @@ export function saveRecipe(userId: number, method: MethodId, p: Obj, id?: number
 }
 
 export async function saveBrew(userId: number, method: MethodId, p: Obj, id?: number): Promise<number> {
+	const old = id ? getBrew(id, userId) : undefined;
+	if (id && !old) throw new InputError('Diese Brühung gibt es nicht mehr, oder sie ist jetzt privat.');
 	const values = brewValues(method, p.values);
 	const productId = rowId(p.productId);
 	if (!productId || !exists(products, productId)) throw new InputError('Den Kaffee gibt es nicht mehr.');
@@ -445,7 +447,9 @@ export async function saveBrew(userId: number, method: MethodId, p: Obj, id?: nu
 	const recipeId = rowId(p.recipeId);
 	const clientKey = text(p.clientKey, 'Schlüssel', 64);
 	const data = {
-		rating: scale(p.rating, 1, 5), taste: tasteScores(p.taste), private: p.private === true,
+		rating: scale(p.rating, 1, 5), taste: tasteScores(p.taste),
+		// Verbergen und freigeben kann nur, wem sie gehört
+		private: old && !old.mine ? old.private : p.private === true,
 		flavors: tags(p.flavors, 'Aromen'), notes: text(p.notes, 'Notiz', 2000)
 	};
 	const newCup = text(p.newCup, 'Tasse', 80);
@@ -467,7 +471,7 @@ export async function saveBrew(userId: number, method: MethodId, p: Obj, id?: nu
 		// Wer daraus brüht, hat sie geöffnet
 		if (bagId) openBag(bagId, brewedAt || Date.now());
 		if (id) {
-			db.update(brews).set({ ...data, ...values, bagId, cupId, ...(brewedAt ? { brewedAt } : {}) }).where(and(eq(brews.id, id), eq(brews.userId, userId))).run();
+			db.update(brews).set({ ...data, ...values, bagId, cupId, ...(brewedAt ? { brewedAt } : {}) }).where(eq(brews.id, id)).run();
 			return id;
 		}
 		return db.insert(brews).values({
@@ -475,12 +479,14 @@ export async function saveBrew(userId: number, method: MethodId, p: Obj, id?: nu
 		}).returning({ id: brews.id }).get().id;
 	});
 	await setPhotos({ brewId: saved }, userId, pics);
+	// Fotos gehören zur Brühung, sonst verschwänden sie mit dem Konto von jemandem, der nur mitgeholfen hat
+	if (old && !old.mine) db.update(photos).set({ userId: old.userId }).where(eq(photos.brewId, saved)).run();
 	return saved;
 }
 
 /** Bewertung nachtragen, ohne das ganze Formular zu öffnen */
 export function rateBrew(userId: number, id: number, rating: unknown) {
-	db.update(brews).set({ rating: scale(rating, 1, 5) }).where(and(eq(brews.id, id), eq(brews.userId, userId))).run();
+	db.update(brews).set({ rating: scale(rating, 1, 5) }).where(and(eq(brews.id, id), visible(userId))).run();
 }
 
 // ---------- Löschen ----------

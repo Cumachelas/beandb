@@ -53,7 +53,7 @@
 	<section><h2 class="mb-3">Verhalten</h2>
 		<ul class="panel rows">{#each switches as w (w.key)}<li class="flex items-center gap-4 p-4"><span class="flex-1"><span class="block font-bold" id="s-{w.key}">{w.title}</span><span class="text-sm text-muted-foreground">{w.text}</span></span><Switch bind:checked={() => s[w.key], (v) => void change({ [w.key]: v })} aria-labelledby="s-{w.key}" variant="success" class="h-8 w-14 [&>span]:size-5 data-[state=checked]:[&>span]:translate-x-7 data-[state=checked]:[&>span]:bg-ink" /></li>{/each}</ul></section>
 	<section class="grid gap-3"><h2>Wer sieht was</h2>
-		<p>Neue Brühungen sehen alle Nutzer. Beim Brühen kannst du einzelne auf privat stellen.</p>
+		<p>Neue Brühungen sehen alle Nutzer und können sie bearbeiten. Beim Brühen kannst du einzelne auf privat stellen.</p>
 		{#if data.hidden}<div class="panel grid gap-3 p-4"><p class="font-bold">{data.hidden === 1 ? '1 Brühung ist' : `${data.hidden} Brühungen sind`} privat.</p><ActionForm action="?/freigeben" class="" done="Alle sind jetzt sichtbar">{#snippet children(busy)}<Btn type="submit" disabled={busy}>Alle freigeben</Btn>{/snippet}</ActionForm></div>{/if}</section>
 	<InstallCard />
 </div>

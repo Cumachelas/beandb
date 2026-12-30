@@ -85,7 +85,7 @@ export async function resetPassword(id: number, raw: unknown) {
 export async function deleteUser(id: number, heir: number) {
 	if (id === heir) throw new InputError('Dein eigenes Konto kannst du hier nicht löschen.');
 	if (!adminsBesides(id)) throw new InputError('Mindestens eine Person muss Nutzer verwalten können.');
-	db.update(photos).set({ userId: heir }).where(and(eq(photos.userId, id), or(isNotNull(photos.productId), isNotNull(photos.roasterId)))).run();
+	db.update(photos).set({ userId: heir }).where(and(eq(photos.userId, id), or(isNotNull(photos.productId), isNotNull(photos.roasterId), isNotNull(photos.cupId)))).run();
 	for (const b of db.select({ brewId: photos.brewId }).from(photos).where(and(eq(photos.userId, id), isNotNull(photos.brewId))).groupBy(photos.brewId).all()) {
 		await setPhotos({ brewId: b.brewId! }, id, []);
 	}

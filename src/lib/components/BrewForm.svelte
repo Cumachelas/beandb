@@ -33,8 +33,10 @@
 		waters?: string[];
 		/** Nur neue Brühungen haben Timer und Entwurf */
 		draftKey?: string;
+		/** Brühung von jemand anderem: „Privat“ entscheidet nur, wem sie gehört */
+		foreign?: boolean;
 	}
-	let { method, productId, recipeId = null, initial, target = null, grinders, brewers, bags, cups, labelFlavors, settings, waters = [], draftKey }: Props = $props();
+	let { method, productId, recipeId = null, initial, target = null, grinders, brewers, bags, cups, labelFlavors, settings, waters = [], draftKey, foreign = false }: Props = $props();
 
 	const m = $derived(METHODS[method]);
 	const fresh = () => ({
@@ -171,6 +173,6 @@
 			</div>
 		{/if}
 		<PhotoPicker bind:ids={form.photoIds} bind:uploading />
-		<label class="flex min-h-11 items-center gap-3"><input type="checkbox" class="check" bind:checked={form.private} /><span><span class="font-semibold">Privat</span> <span class="text-muted-foreground">nur für dich sichtbar</span></span></label>
+		{#if !foreign}<label class="flex min-h-11 items-center gap-3"><input type="checkbox" class="check" bind:checked={form.private} /><span><span class="font-semibold">Privat</span> <span class="text-muted-foreground">nur für dich sichtbar</span></span></label>{/if}
 	</section>
 </SaveForm>
