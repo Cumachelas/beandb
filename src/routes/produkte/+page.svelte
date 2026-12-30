@@ -17,7 +17,8 @@
 
 	const views = [
 		{ id: 'alle', name: 'Alle', test: () => true },
-		{ id: 'offen', name: 'Offen', test: (p: (typeof data.products)[number]) => !!p.bag },
+		{ id: 'offen', name: 'Offen', test: (p: (typeof data.products)[number]) => !!p.bag?.openedAt },
+		{ id: 'zu', name: 'Noch zu', test: (p: (typeof data.products)[number]) => !!p.bag && !p.bag.openedAt },
 		{ id: 'favorit', name: 'Favoriten', test: (p: (typeof data.products)[number]) => p.favorite },
 		{ id: 'wunsch', name: 'Wunschliste', test: (p: (typeof data.products)[number]) => p.wish }
 	];

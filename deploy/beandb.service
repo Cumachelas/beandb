@@ -13,7 +13,9 @@ Environment=NODE_ENV=production
 Environment=ORIGIN=https://beandb.skabarin.com
 Environment=PORT=3000
 Environment=TZ=Europe/Zurich
-Environment=BODY_SIZE_LIMIT=25M
+Environment=BODY_SIZE_LIMIT=20M
+# Höchstens so viel Platz für Fotos. Im Backup liegen sie nochmal.
+Environment=PHOTO_LIMIT_MB=2000
 Environment=SHUTDOWN_TIMEOUT=10
 Environment=DATA_DIR=/var/lib/beandb/data
 Environment=BACKUP_DIR=/var/lib/beandb/backups

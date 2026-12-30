@@ -1,6 +1,7 @@
 <script lang="ts">
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import Plus from '@lucide/svelte/icons/plus';
+	import Settings from '@lucide/svelte/icons/settings';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import BrewForm from '#lib/components/BrewForm.svelte';
@@ -16,6 +17,7 @@
 	import { roastForName } from '#lib/coffee.ts';
 	import { ago } from '#lib/format.ts';
 	import { METHOD_LIST, METHODS, type MethodId } from '#lib/methods.ts';
+	import { credit } from '#lib/values.ts';
 
 	let { data } = $props();
 	const user = $derived(data.user!);
@@ -70,7 +72,7 @@
 			</a>
 		{/each}
 	</div>
-	<p class="hint mt-5">Fehlt etwas? Unter <a href="/einstellungen" class="font-semibold text-leaf underline decoration-2 underline-offset-4">Einstellungen</a> blendest du weitere Methoden ein.</p>
+	<Btn class="mt-5 w-full" href="/einstellungen"><Settings size={18} strokeWidth={2.75} /> Weitere Methoden einblenden</Btn>
 {:else}
 	<Header title={data.product.name} back="/bruehen?produkt={data.product.id}" sub="{METHODS[data.method].name}, {data.product.roaster}" />
 	<div class="mb-7 grid gap-4">
@@ -83,15 +85,14 @@
 	</div>
 	{#key data.key}
 		<BrewForm method={data.method} productId={data.product.id} recipeId={data.recipeId} grinders={data.grinders} brewers={data.brewers} bags={data.bags} labelFlavors={data.flavors} settings={user.settings} waters={data.waters}
-			target={data.prefill.target} draftKey="beandb:brueh2:{user.id}:{data.key}"
-			initial={{ values: data.prefill.values, bagId: data.prefill.bagId, rating: null, balance: null, strength: null, uneven: false, taste: {}, flavors: [], notes: null, photoIds: [], brewedAt: null }} />
+			target={data.prefill.target} draftKey="beandb:brueh3:{user.id}:{data.key}"
+			initial={{ values: data.prefill.values, bagId: data.prefill.bagId, rating: null, taste: {}, flavors: [], notes: null, private: false, photoIds: [], brewedAt: null }} />
 	{/key}
 	<Drawer bind:open={recipesOpen} title="Rezept wählen">
-		<div class="grid gap-6">
-			{#if data.recipeName}<Btn href={link({ rezept: null, klassiker: null, gramm: null, methode: data.method, produkt: data.product.id })}>Ohne Rezept weiter</Btn>{/if}
-			{#if data.recipes.length}<section><h3 class="mb-2">Eigene</h3><div class="panel rows">{#each data.recipes as r (r.id)}<RecipeRow recipe={r} href={link({ rezept: r.id, klassiker: null, gramm: null, von: null, produkt: data.product.id })} />{/each}</div></section>{/if}
-			{#if data.classics.length}<section><h3 class="mb-2">Klassiker</h3><div class="panel rows">{#each data.classics as c (c.slug)}<RecipeRow recipe={c} href={link({ klassiker: c.slug, rezept: null, gramm: null, von: null, produkt: data.product.id })} sub={c.by} />{/each}</div></section>{/if}
-			{#if !data.recipes.length && !data.classics.length}<p>Für {METHODS[data.method].name} gibt es noch kein Rezept. Speichere nach dem Brühen deine Werte als eines.</p>{/if}
+		<div class="grid gap-4">
+			{#if data.recipeName}<Btn href={link({ rezept: null, gramm: null, methode: data.method, produkt: data.product.id })}>Ohne Rezept weiter</Btn>{/if}
+			{#if data.recipes.length}<div class="panel rows">{#each data.recipes as r (r.id)}<RecipeRow recipe={r} href={link({ rezept: r.id, gramm: null, von: null, produkt: data.product.id })} sub={credit(r.source).by || undefined} />{/each}</div>
+			{:else}<p>Für {METHODS[data.method].name} gibt es noch kein Rezept. Speichere nach dem Brühen deine Werte als eines.</p>{/if}
 		</div>
 	</Drawer>
 {/if}

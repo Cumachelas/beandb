@@ -2,6 +2,13 @@
 import { num, ratioText, time } from './format.ts';
 import { extraction, METHODS, ratio, type BrewValues, type MethodId, type Step } from './methods.ts';
 
+/** Urheber und Link stehen beim Rezept in einem Feld, z. B. „James Hoffmann, https://…“ */
+export function credit(source: string | null): { by: string; link: string | null } {
+	const found = /https?:\/\/[^\s<>"]+/i.exec(source ?? '')?.[0] ?? null;
+	const link = found && URL.canParse(found) ? found : null;
+	return { by: (source ?? '').replace(link ?? '', '').replace(/^[\s,;:]+|[\s,;:]+$/g, ''), link };
+}
+
 export type Row = [label: string, value: string];
 const unit = (v: unknown, u: string) => (typeof v === 'number' ? `${num(v)} ${u}` : '');
 

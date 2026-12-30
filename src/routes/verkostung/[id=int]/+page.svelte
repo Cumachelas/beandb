@@ -46,7 +46,7 @@
 			{#each t.cups as c (c.code)}
 				{const place = $derived(t.cups.findIndex((x) => x.score === c.score) + 1)}
 				<li class="panel p-4 {place === 1 ? 'bg-secondary! text-secondary-foreground' : ''}">
-					<div class="flex items-center gap-4"><span class="display figures text-5xl">{place}</span><span class="min-w-0 flex-1"><span class="block text-lg leading-tight font-extrabold">{#if c.coffee?.id}<a href="/produkte/{c.coffee.id}" class="underline decoration-2 underline-offset-4">{c.coffee.name}</a>{:else}{c.coffee?.name}{/if}</span><span class="text-sm">Tasse {c.code}, {c.score ? SCORES[c.score - 1]!.toLowerCase() : ''}</span></span><span class="figures text-2xl font-black">{c.score}<span class="text-base font-bold">/9</span></span></div>
+					<div class="flex items-center gap-4"><span class="display figures text-5xl">{place}</span><span class="min-w-0 flex-1"><span class="block text-lg leading-tight font-extrabold">{#if c.coffee?.id}<a href="/produkte/{c.coffee.id}" class="chip min-h-11 text-left whitespace-normal">{c.coffee.name}</a>{:else}{c.coffee?.name}{/if}</span><span class="text-sm">Tasse {c.code}, {c.score ? SCORES[c.score - 1]!.toLowerCase() : ''}</span></span><span class="figures text-2xl font-black">{c.score}<span class="text-base font-bold">/9</span></span></div>
 					{#if c.flavors.length}<p class="mt-2 font-semibold">{c.flavors.join(', ')}</p>{/if}
 					{#if c.notes}<p class="mt-1 whitespace-pre-line">{c.notes}</p>{/if}
 				</li>

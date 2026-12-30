@@ -33,10 +33,7 @@
 				<Combo label="Farm, Produzent" options={[]} bind:value={o.farm} />
 				<Combo label="Höhe (m ü. M.)" options={[]} bind:value={o.altitude} placeholder="1700–1900" />
 			</div>
-			<div class="grid grid-cols-2 items-start gap-3">
-				<Combo label="Ernte" options={[]} bind:value={o.harvest} placeholder="z. B. 2026" />
-				{#if blend}<Stepper label="Anteil" unit="%" step={5} start={50} max={100} bind:value={o.percent} />{/if}
-			</div>
+			{#if blend}<div class="grid grid-cols-2"><Stepper label="Anteil" unit="%" step={5} start={50} max={100} bind:value={o.percent} /></div>{/if}
 		</div>
 	{/each}
 	{#if blend}<button type="button" class="chip min-h-12 border-dashed" onclick={() => origins.push({})}><Plus size={18} strokeWidth={3} /> Bohne</button>{/if}

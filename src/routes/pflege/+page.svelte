@@ -53,7 +53,7 @@
 	</li>
 {/snippet}
 
-<Header title="Pflege" back="/mehr">{#if data.gear.length}<Btn size="sm" onclick={add}><Plus size={18} strokeWidth={3} /> Aufgabe</Btn>{/if}</Header>
+<Header title="Pflege">{#if data.gear.length}<Btn size="sm" onclick={add}><Plus size={18} strokeWidth={3} /> Aufgabe</Btn>{/if}</Header>
 {#if !data.gear.length}
 	<Empty title="Erst die Geräte" text="Trag Mühle und Maschine ein. Dann erinnert dich beandb ans Rückspülen, Entkalken und Ausbürsten."><Btn variant="default" href="/geraete">Geräte erfassen</Btn></Empty>
 {:else if !data.cares.length}

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Plus from '@lucide/svelte/icons/plus';
+	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import Btn from '#lib/components/Btn.svelte';
 	import Chips from '#lib/components/Chips.svelte';
@@ -7,12 +8,13 @@
 	import Header from '#lib/components/Header.svelte';
 	import MethodBadge from '#lib/components/MethodBadge.svelte';
 	import Stepper from '#lib/components/Stepper.svelte';
-	import { num } from '#lib/format.ts';
+	import { page } from '$app/state';
+	import { PARTS, partText, scaleText } from '#lib/grind.ts';
 	import { METHOD_LIST, METHODS, type MethodId } from '#lib/methods.ts';
 	import { notify } from '#lib/notify.svelte.ts';
 
 	let { data } = $props();
-	const empty = { id: 0, name: '', step: null as number | null, method: 'espresso' as MethodId | null, notes: '' as string | null, used: 0 };
+	const empty = { id: 0, name: '', parts: 1 as number | null, min: null as number | null, max: null as number | null, method: 'espresso' as MethodId | null, notes: '' as string | null, used: 0 };
 	let kind = $state<'muehle' | 'geraet'>('muehle');
 	let open = $state(false);
 	let draft = $state({ ...empty });
@@ -26,15 +28,20 @@
 		sure = false;
 		open = true;
 	}
+	// Vom Startbildschirm direkt zum leeren Formular
+	onMount(() => {
+		const k = page.url.searchParams.get('neu');
+		if (k === 'muehle' || k === 'geraet') edit(k);
+	});
 	const uses = (n: number) => (n ? `${n} ${n === 1 ? 'Brühung' : 'Brühungen'}` : 'noch nicht benutzt');
 </script>
 
-<Header title="Mühlen und Geräte" back="/mehr" />
+<Header title="Mühlen und Geräte" />
 <div class="grid gap-9">
 	<section>
 		<div class="mb-3 flex items-center justify-between"><h2>Mühlen</h2><Btn size="sm" onclick={() => edit('muehle')}><Plus size={18} strokeWidth={3} /> Mühle</Btn></div>
 		{#if data.grinders.length}
-			<ul class="panel rows overflow-hidden">{#each data.grinders as g (g.id)}<li><button type="button" class="flex min-h-16 w-full items-center justify-between gap-3 px-4 py-2 text-left active:bg-muted" onclick={() => edit('muehle', g)}><span><span class="block font-extrabold">{g.name}</span><span class="text-sm text-muted-foreground">{uses(g.used)}{g.step ? `, Schritte von ${num(g.step)}` : ''}</span></span><span class="font-bold text-leaf">Ändern</span></button></li>{/each}</ul>
+			<ul class="panel rows overflow-hidden">{#each data.grinders as g (g.id)}<li><button type="button" class="flex min-h-16 w-full items-center justify-between gap-3 px-4 py-2 text-left active:bg-muted" onclick={() => edit('muehle', g)}><span><span class="block font-extrabold">{g.name}</span><span class="text-sm text-muted-foreground">{[scaleText(g), uses(g.used)].filter(Boolean).join(', ')}</span></span><span class="font-bold text-leaf">Ändern</span></button></li>{/each}</ul>
 		{:else}<p class="text-muted-foreground">Mit einer Mühle merkt sich beandb den Mahlgrad pro Kaffee.</p>{/if}
 	</section>
 	<section>
@@ -58,7 +65,9 @@
 		<input type="hidden" name="id" value={draft.id || ''} />
 		<div><label class="label" for="name">Name</label><input id="name" class="field" bind:value={draft.name} required maxlength="80" autocomplete="off" placeholder={kind === 'muehle' ? 'z. B. Comandante C40' : 'z. B. Hario V60 Keramik'} /></div>
 		{#if kind === 'muehle'}
-			<div><Stepper label="Schrittweite beim Mahlgrad" step={0.1} start={1} min={0.1} max={100} bind:value={draft.step} /><p class="hint mt-1.5">1 für Klicks, 0,1 für stufenlose Mühlen.</p></div>
+			<Chips label="Schrittweite" cols={4} options={PARTS.map((n) => ({ value: n, label: partText(n) }))} bind:value={draft.parts} />
+			<div><div class="grid grid-cols-2 gap-3"><Stepper label="Skala von" step={1} start={0} max={10000} bind:value={draft.min} /><Stepper label="Skala bis" step={1} start={40} max={10000} bind:value={draft.max} /></div>
+				<p class="hint mt-1.5">Steht der Ring zwischen zwei Zahlen dreimal ein, ist die Schrittweite 1/3.</p></div>
 		{:else}
 			<Chips label="Wofür" cols={2} required options={METHOD_LIST.map((m) => ({ value: m.id, label: m.name }))} bind:value={draft.method} />
 		{/if}

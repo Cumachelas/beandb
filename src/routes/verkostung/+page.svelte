@@ -14,7 +14,7 @@
 	const toggle = (id: number) => (picked = picked.includes(id) ? picked.filter((x) => x !== id) : picked.length < 8 ? [...picked, id] : picked);
 </script>
 
-<Header title="Blind verkosten" back="/mehr" />
+<Header title="Blind verkosten" />
 <div class="grid gap-9">
 	{#if data.products.length < 2}
 		<Empty title="Zwei Kaffees braucht es" text="Erfasse mindestens zwei Kaffees, dann kannst du sie blind gegeneinander antreten lassen."><Btn variant="default" href="/produkte/neu">Kaffee erfassen</Btn></Empty>

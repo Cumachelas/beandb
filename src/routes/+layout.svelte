@@ -1,52 +1,45 @@
 <script lang="ts">
 	import '../app.css';
+	import { Sheet } from '@neobr/svelte/sheet';
 	import { Toaster } from '@neobr/svelte/toast';
 	import BookOpen from '@lucide/svelte/icons/book-open';
-	import ChartColumn from '@lucide/svelte/icons/chart-column';
 	import Coffee from '@lucide/svelte/icons/coffee';
-	import History from '@lucide/svelte/icons/history';
 	import House from '@lucide/svelte/icons/house';
 	import Menu from '@lucide/svelte/icons/menu';
 	import Plus from '@lucide/svelte/icons/plus';
-	import Search from '@lucide/svelte/icons/search';
+	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import Bean from '#lib/components/Bean.svelte';
+	import MainMenu from '#lib/components/Menu.svelte';
 
 	let { data, children } = $props();
+	let open = $state(false);
+	afterNavigate(() => (open = false));
 
 	const items = [
 		{ href: '/', label: 'Start', icon: House, match: /^\/$/ },
 		{ href: '/produkte', label: 'Kaffees', icon: Coffee, match: /^\/produkte/ },
 		{ href: '/bruehen', label: 'Brühen', icon: Plus, match: /^$/ },
-		{ href: '/rezepte', label: 'Rezepte', icon: BookOpen, match: /^\/rezepte/ },
-		{ href: '/mehr', label: 'Mehr', icon: Menu, match: /^\/(mehr|hersteller|geraete|pflege|wasser|verkostung|konto|nutzer|system|einstellungen|statistik|rueckblick|bruehungen|suche)/ }
-	];
-	// Am grossen Bildschirm ist Platz für alles
-	const wide = [
-		items[0]!, items[1]!, items[3]!,
-		{ href: '/bruehungen', label: 'Brühungen', icon: History, match: /^\/bruehungen/ },
-		{ href: '/statistik', label: 'Statistik', icon: ChartColumn, match: /^\/(statistik|rueckblick)/ },
-		{ href: '/suche', label: 'Suche', icon: Search, match: /^\/suche/ },
-		{ href: '/mehr', label: 'Mehr', icon: Menu, match: /^\/(mehr|hersteller|geraete|pflege|wasser|verkostung|konto|nutzer|system|einstellungen)/ }
+		{ href: '/rezepte', label: 'Rezepte', icon: BookOpen, match: /^\/rezepte/ }
 	];
 	const path = $derived(page.url.pathname);
+	const elsewhere = $derived(!items.some((i) => i.match.test(path)));
 	// Auf Formularseiten sitzt unten der Speichern-Knopf
 	const focus = $derived(/\/(neu|bearbeiten)$|^\/bruehen$/.test(path));
+	const alert = $derived(data.due > 0 || data.backupBad);
 </script>
 
 <svelte:head><title>beandb</title></svelte:head>
 
 {#if data.user}
-	<nav aria-label="Hauptnavigation" class="fixed inset-y-0 left-0 hidden w-60 flex-col gap-1 border-r-2 border-foreground bg-card p-4 lg:flex">
-		<a href="/" class="mb-5 flex items-center gap-2 px-2 text-primary"><Bean size={30} /><span class="display text-2xl text-foreground">beandb</span></a>
-		{#each wide as item (item.href)}
-			<a href={item.href} aria-current={item.match.test(path) ? 'page' : undefined} class="flex min-h-12 items-center gap-3 rounded-brutalist border-2 px-3 font-bold {item.match.test(path) ? 'border-foreground bg-secondary text-secondary-foreground' : 'border-transparent hover:bg-muted'}"><item.icon size={21} strokeWidth={2.5} />{item.label}</a>
-		{/each}
-		<a href="/bruehen" class="mt-4 flex min-h-13 items-center justify-center gap-2 rounded-brutalist border-2 border-foreground bg-primary text-lg font-extrabold text-primary-foreground lift"><Plus size={22} strokeWidth={3} /> Brühen</a>
+	<nav aria-label="Hauptmenü" class="fixed inset-y-0 right-0 hidden w-64 flex-col overflow-y-auto border-l-2 border-foreground bg-card p-4 lg:flex">
+		<a href="/" class="mb-4 flex items-center gap-2 px-2 text-primary"><Bean size={30} /><span class="display text-2xl text-foreground">beandb</span></a>
+		<a href="/bruehen" class="lift mb-4 flex min-h-13 shrink-0 items-center justify-center gap-2 rounded-brutalist border-2 border-foreground bg-primary text-lg font-extrabold text-primary-foreground"><Plus size={22} strokeWidth={3} /> Brühen</a>
+		<MainMenu user={data.user} due={data.due} backupBad={data.backupBad} />
 	</nav>
 {/if}
 
-<div class={data.user ? 'lg:pl-60' : ''}>
+<div class={data.user ? 'lg:pr-64' : ''}>
 	<main class="mx-auto min-h-dvh w-full max-w-2xl px-4 pt-[max(1rem,env(safe-area-inset-top))] lg:pt-8 {focus || !data.user ? '' : 'pb-32 lg:pb-12'}">
 		{@render children()}
 	</main>
@@ -68,8 +61,17 @@
 					{/if}
 				</li>
 			{/each}
+			<li>
+				<button type="button" aria-haspopup="dialog" aria-expanded={open} onclick={() => (open = true)} class="flex min-h-17 w-full flex-col items-center justify-center gap-1 text-[0.8125rem] font-bold {elsewhere ? '' : 'text-muted-foreground'}">
+					<span class="relative grid h-7 w-12 place-items-center rounded-full {elsewhere ? 'bg-secondary text-secondary-foreground' : ''}"><Menu size={20} strokeWidth={2.5} />{#if alert}<span class="absolute top-0 right-1.5 size-3 rounded-full border-2 border-foreground bg-primary"></span>{/if}</span>
+					Menü{#if alert}<span class="sr-only">, etwas ist fällig</span>{/if}
+				</button>
+			</li>
 		</ul>
 	</nav>
+	<Sheet bind:open side="right" title="Menü" class="w-[min(20rem,86vw)] overflow-y-auto p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-none [&_h2]:font-extrabold [&_h2]:normal-case [&>div:first-child>button]:grid [&>div:first-child>button]:size-11 [&>div:first-child>button]:place-items-center">
+		<nav aria-label="Hauptmenü"><MainMenu user={data.user} due={data.due} backupBad={data.backupBad} onpick={() => (open = false)} /></nav>
+	</Sheet>
 {/if}
 
 <!-- NeoBr zeigt Meldungen unten rechts, dort liegt hier die Navigation. Als kleine Marke oben, die keinen Tipp abfängt -->

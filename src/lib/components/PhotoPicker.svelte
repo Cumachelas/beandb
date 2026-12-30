@@ -33,7 +33,7 @@
 				const body = new FormData();
 				body.set('photo', await shrink(file), 'foto.jpg');
 				const res = await fetch('/api/photos', { method: 'POST', body });
-				if (!res.ok) throw new Error(res.status === 415 ? 'Dieses Bildformat geht nicht.' : 'Das Foto konnte nicht gespeichert werden.');
+				if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? (res.status === 413 ? 'Das Foto ist zu gross.' : 'Das Foto konnte nicht gespeichert werden.'));
 				const { id } = await res.json();
 				ids = max === 1 ? [id] : [...ids, id];
 			} catch (err) {

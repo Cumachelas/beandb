@@ -11,10 +11,10 @@
 	import type { Step } from '#lib/methods.ts';
 
 	interface Props {
-		timer: TimerState; steps: Step[]; laps: { key: string; label: string; value: number | undefined }[]; target: number | null; sound: boolean; vibrate: boolean;
-		onstop: (seconds: number) => void; onlap: (key: string, seconds: number) => void; onreset: () => void;
+		timer: TimerState; steps: Step[]; target: number | null; sound: boolean; vibrate: boolean;
+		onstop: (seconds: number) => void; onreset: () => void;
 	}
-	let { timer = $bindable(), steps, laps, target, sound, vibrate, onstop, onlap, onreset }: Props = $props();
+	let { timer = $bindable(), steps, target, sound, vibrate, onstop, onreset }: Props = $props();
 
 	let now = $state(Date.now());
 	const running = $derived(timer.startedAt != null);
@@ -130,13 +130,5 @@
 		{/if}
 	{:else if sorted.length || target != null}
 		<p class="figures font-semibold">{[sorted.length ? `${sorted.length} ${sorted.length === 1 ? 'Schritt' : 'Schritte'}` : '', target != null ? `Ziel ${time(target)}` : ''].filter(Boolean).join(', ')}</p>
-	{/if}
-
-	{#if running}
-		{#each laps as lap (lap.key)}
-			<button type="button" class="min-h-12 rounded-brutalist border-2 border-ink bg-white font-bold" onclick={() => onlap(lap.key, seconds)}>
-				{lap.label}{#if lap.value != null}{' '}<span class="figures">{time(lap.value)}</span>{/if}
-			</button>
-		{/each}
 	{/if}
 </section>

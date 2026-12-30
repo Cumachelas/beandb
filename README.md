@@ -91,14 +91,16 @@ Stimmt `ORIGIN` nicht mit der Adresse im Browser überein, scheitern Anmelden un
 
 ### Aufs Handy
 
-In Chrome anmelden, „Mehr“ → „Als App installieren“. Steht dort kein Knopf, im Chrome-Menü „Zum Startbildschirm hinzufügen“ und dann
+In Chrome anmelden, unter „Menü“ → „Einstellungen“ auf „Als App installieren“ tippen. Steht dort kein Knopf, im Chrome-Menü „Zum Startbildschirm hinzufügen“ und dann
 „Installieren“ wählen. „Verknüpfung erstellen“ legt nur ein Lesezeichen an, das im Browser-Tab aufgeht. Ein solches altes Symbol vorher löschen.
 
 ## Nutzer
 
-Es gibt keine Registrierung. Wer verwalten darf, legt Nutzer unter „Mehr“ → „Nutzer verwalten“ an.
-Hersteller, Kaffees, Packungen, Rezepte, Geräte, Pflege und Wasser sind gemeinsam. Brühungen, Bewertungen, Verkostungen, Favoriten und Wunschliste sind persönlich.
-Brühungen sehen andere nur, wenn man sie unter „Einstellungen“ teilt.
+Es gibt keine Registrierung. Wer verwalten darf, legt Nutzer unter „Menü“ → „Nutzer“ an.
+Hersteller, Kaffees, Packungen, Rezepte, Geräte, Pflege und Wasser sind gemeinsam. Brühungen sehen alle Nutzer, ändern kann sie nur, wer sie erfasst hat.
+Mit dem Häkchen „Privat“ beim Brühen bleibt eine Brühung verborgen. Verkostungen, Favoriten und Wunschliste sind persönlich.
+
+Brühungen aus der Zeit vor 2.1.1 bleiben privat, wenn das Teilen damals nicht eingeschaltet war. Unter „Einstellungen“ → „Wer sieht was“ lassen sie sich auf einmal freigeben.
 
 Alles geht auch im Container, als root (nützlich, wenn niemand mehr reinkommt):
 
@@ -113,7 +115,7 @@ beandb user entfernen name
 
 Täglich ab 3 Uhr landet ein geprüfter Datenbank-Snapshot in `/var/lib/beandb/backups` (die letzten 14 bleiben), dazu alle Fotos.
 Vor jedem Update, vor jedem Zurückspielen und auf Knopfdruck entsteht ein eigenes, davon bleiben je 5.
-Ob alles läuft, steht unter „Mehr“ → „System und Backup“ (nur für Verwalter). Dort und mit `beandb backup` geht es auch sofort.
+Ob alles läuft, steht unter „Menü“ → „System“ (nur für Verwalter). Dort und mit `beandb backup` geht es auch sofort.
 
 Die Backups liegen im selben Container. Er gehört deshalb zusätzlich in den Proxmox-Backup-Job.
 
@@ -126,6 +128,14 @@ beandb restore beandb-JJJJ-MM-TT.sqlite
 
 Der Befehl stoppt die App, prüft das Backup, sichert den bisherigen Stand, ergänzt fehlende Fotos und startet wieder.
 
+Fotos liegen im Backup nur einmal. Gelöscht wird eine Kopie erst, wenn kein vorhandener Snapshot sie mehr kennt.
+
+## Speicher für Fotos
+
+Ein Foto darf 15 MB und 64 Megapixel haben, gespeichert werden zwei verkleinerte WebP-Fassungen. Alle Fotos zusammen dürfen 2 GB belegen,
+und auf der Platte bleiben immer 500 MB frei. Ist eine Grenze erreicht, nimmt die App keine neuen Fotos an, alles andere läuft weiter.
+Die Gesamtmenge steht als `PHOTO_LIMIT_MB` in `deploy/beandb.service`. Fotos ohne zugehörigen Eintrag räumt die App selbst weg, sofort geht es unter „System“.
+
 ## Fehlersuche
 
 ```sh
@@ -137,7 +147,8 @@ journalctl -u beandb -n 50
 
 Unter „Neuer Kaffee“ den Link zur Produktseite einfügen. Ist die App auf dem Handy installiert, geht es auch über „Teilen“ im Browser.
 Der Container ruft die Seite dafür selbst ab und braucht Zugriff auf Port 80 und 443 im Internet. Adressen im Heimnetz sind gesperrt.
-Gelesen werden Produktdaten und Text der Seite, das klappt je nach Shop unterschiedlich gut. Deshalb vor dem Speichern durchsehen.
+Gelesen werden Produktdaten, Tabellen und Text der Seite: Röster, Name, Herkunft, Farm, Höhe, Varietät, Aufbereitung, Anteile im Blend, Röstung, Aromen, Inhalt, Preis,
+Beschreibung und Bild. Je nach Shop fehlt etwas davon, deshalb vor dem Speichern durchsehen. Schon ausgefüllte Felder bleiben unverändert.
 
 ## Entwicklung
 
@@ -149,7 +160,8 @@ npm test && npm run check
 ```
 
 Neue Zubereitungsart: Eintrag in `src/lib/methods.ts` und eine Farbe `--m-…` in `src/app.css`, eine Migration ist nicht nötig.
-Vorschläge für Länder, Varietäten, Aufbereitungen und Aromen stehen in `src/lib/coffee.ts`, die mitgelieferten Rezepte in `src/lib/classics.ts`.
+Vorschläge für Länder, Varietäten, Aufbereitungen und Aromen stehen in `src/lib/coffee.ts`, die Schrittweiten der Mühlen in `src/lib/grind.ts`.
+Die mitgelieferten Rezepte legt `drizzle/0005_packungen_privat.sql` einmalig an, danach sind es normale Einträge.
 Farben für hell und dunkel stehen als Variablen oben in `src/app.css`.
 Vorschläge für die Pflege stehen in `src/lib/care.ts`, die Richtwerte fürs Wasser in `src/lib/water.ts`.
 Schemaänderung: `src/lib/server/schema.ts` anpassen, dann `npm run db:generate`.

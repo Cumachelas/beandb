@@ -52,7 +52,8 @@
 	</form>
 	{#if bag}
 		<div class="mt-4 flex flex-wrap items-center justify-between gap-2">
-			<form method="POST" action="?/leer" {@attach enhance(send(bag.finishedAt ? 'Wieder offen' : 'Als leer markiert'))}><input type="hidden" name="id" value={bag.id} /><input type="hidden" name="leer" value={bag.finishedAt ? '0' : '1'} /><Btn type="submit" size="sm">{bag.finishedAt ? 'Doch nicht leer' : 'Ist leer'}</Btn></form>
+			<div class="flex flex-wrap gap-2"><form method="POST" action="?/leer" {@attach enhance(send(bag.finishedAt ? 'Wieder offen' : 'Als leer markiert'))}><input type="hidden" name="id" value={bag.id} /><input type="hidden" name="leer" value={bag.finishedAt ? '0' : '1'} /><Btn type="submit" size="sm">{bag.finishedAt ? 'Doch nicht leer' : 'Ist leer'}</Btn></form>
+				{#if bag.openedAt && !bag.finishedAt && !bag.brewCount}<form method="POST" action="?/oeffnen" {@attach enhance(send('Wieder zu'))}><input type="hidden" name="id" value={bag.id} /><input type="hidden" name="auf" value="0" /><Btn type="submit" size="sm">Doch noch zu</Btn></form>{/if}</div>
 			{#if sure}
 				<form method="POST" action="?/packungLoeschen" {@attach enhance(send('Packung gelöscht'))}><input type="hidden" name="id" value={bag.id} /><Btn type="submit" size="sm" variant="destructive">Wirklich löschen</Btn></form>
 			{:else}<Btn size="sm" variant="ghost" onclick={() => (sure = true)}>Löschen</Btn>{/if}

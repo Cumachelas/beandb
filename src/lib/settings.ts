@@ -7,21 +7,19 @@ export interface Settings {
 	methods: MethodId[];
 	sound: boolean;
 	vibrate: boolean;
-	/** Eigene Brühungen dürfen andere Nutzer sehen */
-	share: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { theme: 'dark', methods: ['espresso', 'v60', 'switch', 'moka'], sound: true, vibrate: true, share: false };
+export const DEFAULT_SETTINGS: Settings = { theme: 'dark', methods: ['espresso', 'v60', 'switch', 'moka'], sound: true, vibrate: true };
 
 /** Füllt Lücken und verwirft Unbekanntes, damit alte Einstellungen nie stören */
 export function readSettings(raw: unknown): Settings {
 	const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
-	const bool = (k: 'sound' | 'vibrate' | 'share') => (typeof r[k] === 'boolean' ? (r[k] as boolean) : DEFAULT_SETTINGS[k]);
+	const bool = (k: 'sound' | 'vibrate') => (typeof r[k] === 'boolean' ? (r[k] as boolean) : DEFAULT_SETTINGS[k]);
 	const methods = Array.isArray(r.methods) ? r.methods.filter(isMethod) : [];
 	return {
 		theme: r.theme === 'light' || r.theme === 'system' ? r.theme : 'dark',
 		methods: methods.length ? [...new Set(methods)] : DEFAULT_SETTINGS.methods,
-		sound: bool('sound'), vibrate: bool('vibrate'), share: bool('share')
+		sound: bool('sound'), vibrate: bool('vibrate')
 	};
 }
 

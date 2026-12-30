@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Lock from '@lucide/svelte/icons/lock';
 	import { ago, clock, num, ratioText, time } from '#lib/format.ts';
 	import { METHODS, ratio } from '#lib/methods.ts';
 	import type { BrewItem } from '#lib/server/repo.ts';
@@ -19,7 +20,7 @@
 	<span class="min-w-0 flex-1">
 		<span class="flex items-baseline justify-between gap-2">
 			<span class="truncate font-extrabold">{showProduct ? brew.product : METHODS[brew.method].name}</span>
-			<span class="shrink-0 text-sm text-muted-foreground">{showBy ? brew.by : showTime ? clock(brew.brewedAt) : ago(brew.brewedAt)}</span>
+			<span class="shrink-0 text-sm text-muted-foreground">{#if brew.private}<Lock size={14} strokeWidth={2.75} class="mr-1 inline align-[-2px]" aria-label="Privat" />{/if}{showBy ? brew.by : showTime ? clock(brew.brewedAt) : ago(brew.brewedAt)}</span>
 		</span>
 		<span class="flex items-center justify-between gap-2">
 			<span class="figures font-medium">{facts.join('  ·  ') || 'Ohne Werte'}</span>

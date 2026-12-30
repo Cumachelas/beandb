@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { balanceText, strengthText, TASTE } from '#lib/advice.ts';
+	import { TASTE } from '#lib/advice.ts';
 	import Btn from '#lib/components/Btn.svelte';
 	import Empty from '#lib/components/Empty.svelte';
 	import Header from '#lib/components/Header.svelte';
@@ -15,8 +15,8 @@
 	const option = (x: (typeof data.same)[number]) => [date(x.brewedAt), x.grind ? `Mahlgrad ${x.grind}` : '', x.rating ? `${x.rating}★` : ''].filter(Boolean).join(', ');
 
 	const taste = (x: Brew): Row[] => [
-		['Sterne', x.rating ? `${x.rating} von 5` : ''], ['Balance', x.uneven ? 'Sauer und bitter' : (balanceText(x.balance) ?? '')], ['Stärke', strengthText(x.strength) ?? ''],
-		...TASTE.map((t): Row => [t.label, x.taste[t.key] ? `${x.taste[t.key]} von 5` : '']), ['Aromen', x.flavors.join(', ')]
+		['Sterne', x.rating ? `${x.rating} von 5` : ''],
+		...TASTE.map((t): Row => { const v = x.taste[t.key]; return [t.label, v ? `${v}, ${t.words[v - 1]}` : '']; }), ['Aromen', x.flavors.join(', ')]
 	];
 	const brewing = (x: Brew): Row[] => {
 		const age = beanAge(x, x.brewedAt);
@@ -48,7 +48,7 @@
 				<caption class="sr-only">Zwei Brühungen nebeneinander</caption>
 				<thead><tr class="border-b-2 border-foreground text-left align-bottom">
 					<th scope="col" class="w-[32%] p-3 max-[360px]:px-2"><span class="sr-only">Angabe</span></th>
-					{#each [a, b] as x (x.id)}<th scope="col" class="p-3"><a href="/bruehungen/{x.id}" class="line-clamp-2 leading-tight font-extrabold underline decoration-2 underline-offset-4">{x.productId === (x === a ? b : a).productId ? shortDate(x.brewedAt) : x.product}</a></th>{/each}
+					{#each [a, b] as x (x.id)}<th scope="col" class="p-3"><a href="/bruehungen/{x.id}" class="chip min-h-11 px-2.5 text-left leading-tight whitespace-normal">{x.productId === (x === a ? b : a).productId ? shortDate(x.brewedAt) : x.product}</a></th>{/each}
 				</tr></thead>
 				{#each sections as s (s.title)}
 					<tbody>

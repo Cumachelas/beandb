@@ -51,7 +51,7 @@
 		</div>
 	</div>
 	<details class="mt-2">
-		<summary class="inline-flex min-h-11 items-center text-sm font-semibold text-leaf underline decoration-2 underline-offset-4">Als Tabelle</summary>
+		<summary class="chip inline-flex">Als Tabelle</summary>
 		<table class="figures w-full text-sm"><caption class="sr-only">{name}</caption><tbody>
 			{#each cols.filter((c) => c.value) as c, i (i)}<tr class="border-t border-border"><th scope="row" class="py-1 text-left font-medium">{c.label}</th><td class="py-1 text-right font-bold">{c.text}</td></tr>{/each}
 		</tbody></table>

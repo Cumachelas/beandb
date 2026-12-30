@@ -24,6 +24,7 @@ export interface Origin {
 	altitude?: string;
 	varieties?: string[];
 	process?: string;
+	/** wird nicht mehr abgefragt, bleibt aber beim Bearbeiten erhalten */
 	harvest?: string;
 	/** Anteil in einem Blend, in % */
 	percent?: number;
@@ -56,18 +57,16 @@ export const VARIETIES = [
 	'74110', '74112', 'Jackson', 'Kent', 'S795', 'Robusta'
 ];
 
-export const CERTS = ['Bio', 'Fairtrade', 'Direct Trade', 'Demeter', 'Rainforest Alliance', 'Bio Suisse'];
-
 /** Aromen nach den Gruppen des SCA-Aromarads */
 export const FLAVORS: { group: string; items: string[] }[] = [
-	{ group: 'Schokolade & Nuss', items: ['Schokolade', 'Dunkle Schokolade', 'Milchschokolade', 'Kakao', 'Haselnuss', 'Mandel', 'Erdnuss', 'Marzipan', 'Nougat'] },
+	{ group: 'Schokolade & Nuss', items: ['Schokolade', 'Dunkle Schokolade', 'Milchschokolade', 'Kakao', 'Haselnuss', 'Mandel', 'Erdnuss', 'Nuss', 'Marzipan', 'Nougat'] },
 	{ group: 'Süsse', items: ['Karamell', 'Honig', 'Vanille', 'Brauner Zucker', 'Ahornsirup', 'Melasse', 'Toffee'] },
 	{ group: 'Zitrus', items: ['Zitrone', 'Limette', 'Orange', 'Mandarine', 'Grapefruit', 'Bergamotte'] },
-	{ group: 'Beeren', items: ['Himbeere', 'Erdbeere', 'Heidelbeere', 'Brombeere', 'Johannisbeere', 'Cassis'] },
-	{ group: 'Steinobst & Kernobst', items: ['Pfirsich', 'Aprikose', 'Kirsche', 'Pflaume', 'Apfel', 'Birne', 'Traube'] },
+	{ group: 'Beeren', items: ['Himbeere', 'Erdbeere', 'Heidelbeere', 'Brombeere', 'Johannisbeere', 'Cassis', 'Cranberry'] },
+	{ group: 'Steinobst & Kernobst', items: ['Pfirsich', 'Aprikose', 'Kirsche', 'Pflaume', 'Apfel', 'Birne', 'Traube', 'Rhabarber', 'Steinobst'] },
 	{ group: 'Tropisch', items: ['Mango', 'Ananas', 'Maracuja', 'Papaya', 'Litschi', 'Kokos', 'Banane'] },
 	{ group: 'Trockenfrucht', items: ['Rosine', 'Dattel', 'Feige', 'Dörrpflaume'] },
-	{ group: 'Blüten & Tee', items: ['Jasmin', 'Rose', 'Orangenblüte', 'Holunder', 'Hibiskus', 'Schwarztee', 'Kamille'] },
+	{ group: 'Blüten & Tee', items: ['Blumig', 'Jasmin', 'Rose', 'Orangenblüte', 'Holunder', 'Hibiskus', 'Schwarztee', 'Kamille'] },
 	{ group: 'Gewürze', items: ['Zimt', 'Nelke', 'Kardamom', 'Muskat', 'Pfeffer', 'Anis'] },
 	{ group: 'Fermentiert', items: ['Rotwein', 'Rum', 'Whisky', 'Joghurt', 'Kombucha'] },
 	{ group: 'Röstung & Erde', items: ['Toast', 'Getreide', 'Malz', 'Rauch', 'Tabak', 'Holz', 'Erde', 'Kräuter'] }
@@ -79,10 +78,14 @@ export const originText = (o: Origin) => [o.country, o.region].filter(Boolean).j
 export const originsText = (list: Origin[]) => [...new Set(list.map((o) => o.country || o.region).filter(Boolean))].join(' + ');
 export const processText = (list: Origin[]) => [...new Set(list.map((o) => o.process).filter(Boolean))].join(', ');
 
+interface Stock { weight: number | null; used: number; loss: number }
+/** Was noch drin ist, in g. Unbekannt, solange der Inhalt fehlt. */
+export const bagLeft = (b: Stock) => (b.weight ? Math.max(0, b.weight - b.used - b.loss) : null);
+
 /** Reicht nur noch für etwa zwei Brühungen. Ohne Erfahrungswert gelten 15 % des Inhalts. */
-export function runsLow(b: { weight: number | null; used: number; brewCount: number }): boolean {
-	if (!b.weight || !b.used) return false;
-	const left = b.weight - b.used;
+export function runsLow(b: Stock & { brewCount: number }): boolean {
+	const left = bagLeft(b);
+	if (left == null || !b.weight || left === b.weight) return false;
 	return left < (b.brewCount >= 2 ? (b.used / b.brewCount) * 3 : b.weight * 0.15);
 }
 

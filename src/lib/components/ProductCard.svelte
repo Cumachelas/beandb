@@ -1,14 +1,14 @@
 <script lang="ts">
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import Heart from '@lucide/svelte/icons/heart';
-	import { originsText, processText, roastForName, runsLow } from '#lib/coffee.ts';
+	import { bagLeft, originsText, processText, roastForName, runsLow } from '#lib/coffee.ts';
 	import { num } from '#lib/format.ts';
 	import type { ProductItem } from '#lib/server/repo.ts';
 	import CoffeeArt from './CoffeeArt.svelte';
 	import Fresh from './Fresh.svelte';
 
 	let { product: p, href = `/produkte/${p.id}`, showBag = false }: { product: ProductItem; href?: string; showBag?: boolean } = $props();
-	const left = $derived(p.bag?.weight ? Math.max(0, p.bag.weight - p.bag.used) : null);
+	const left = $derived(p.bag ? bagLeft(p.bag) : null);
 	const low = $derived(p.bag ? runsLow(p.bag) : false);
 	const facts = $derived([originsText(p.origins), processText(p.origins)].filter(Boolean).join(', '));
 </script>

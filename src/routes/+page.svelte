@@ -1,83 +1,76 @@
 <script lang="ts">
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
+	import BookOpen from '@lucide/svelte/icons/book-open';
 	import Check from '@lucide/svelte/icons/check';
-	import Flame from '@lucide/svelte/icons/flame';
+	import Coffee from '@lucide/svelte/icons/coffee';
 	import Package from '@lucide/svelte/icons/package';
+	import Plus from '@lucide/svelte/icons/plus';
+	import RotateCw from '@lucide/svelte/icons/rotate-cw';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
-	import Search from '@lucide/svelte/icons/search';
+	import SquarePen from '@lucide/svelte/icons/square-pen';
+	import Store from '@lucide/svelte/icons/store';
+	import Wrench from '@lucide/svelte/icons/wrench';
 	import ActionForm from '#lib/components/ActionForm.svelte';
-	import BrewRow from '#lib/components/BrewRow.svelte';
 	import Btn from '#lib/components/Btn.svelte';
-	import CoffeeArt from '#lib/components/CoffeeArt.svelte';
+	import Drawer from '#lib/components/Drawer.svelte';
 	import MethodBadge from '#lib/components/MethodBadge.svelte';
-	import Person from '#lib/components/Person.svelte';
 	import ProductCard from '#lib/components/ProductCard.svelte';
-	import { num, ratioText, time } from '#lib/format.ts';
-	import { METHODS, ratio } from '#lib/methods.ts';
+	import { num, time } from '#lib/format.ts';
+	import { METHODS } from '#lib/methods.ts';
 
 	let { data } = $props();
-	const user = $derived(data.user!);
-	const hour = new Date().getHours();
-	const hello = hour < 5 ? 'Noch wach' : hour < 11 ? 'Guten Morgen' : hour < 14 ? 'Mahlzeit' : hour < 18 ? 'Guten Nachmittag' : 'Guten Abend';
-	const last = $derived(data.last);
-	const out = $derived(last && (METHODS[last.method].ratioBy === 'yield' ? last.yield : (last.params.water as number | undefined)));
-	const weekCount = $derived(data.week.reduce((n, d) => n + d.count, 0));
-	const weekMax = $derived(Math.max(1, ...data.week.map((d) => d.count)));
+	let adding = $state(false);
 
+	const tile = 'lift flex min-h-28 flex-col justify-between rounded-brutalist border-2 border-foreground p-3.5 text-left text-ink';
+	const kinds = [
+		{ href: '/produkte/neu', label: 'Kaffee', text: 'Aus dem Shop-Link oder von Hand', icon: Coffee },
+		{ href: '/hersteller/neu', label: 'Hersteller', text: 'Rösterei mit Ort und Website', icon: Store },
+		{ href: '/rezepte/neu', label: 'Rezept', text: 'Eigene Werte und Aufgüsse', icon: BookOpen },
+		{ href: '/geraete?neu=muehle', label: 'Mühle', text: 'Mit Skala und Schrittweite', icon: Wrench },
+		{ href: '/geraete?neu=geraet', label: 'Gerät', text: 'Maschine, Dripper oder Kanne', icon: Wrench }
+	];
+	const facts = (b: (typeof data.again)[number]) => {
+		const out = METHODS[b.method].ratioBy === 'yield' ? b.yield : (b.params.water as number | undefined);
+		return [METHODS[b.method].name, b.dose && out ? `${num(b.dose)} : ${num(out)} g` : '', b.grind && `Mahlgrad ${b.grind}`, time(b.time)].filter(Boolean).join(', ');
+	};
 	const steps = $derived([
-		{ done: data.setup.product != null, title: 'Ersten Kaffee erfassen', text: 'Foto, Name, Hersteller. Der Rest hat Zeit.', href: '/produkte/neu' },
-		{ done: data.setup.gear, title: 'Mühle eintragen', text: 'Dann merkt sich beandb den Mahlgrad pro Kaffee.', href: '/geraete' },
-		{ done: data.setup.recipe, title: 'Rezept übernehmen', text: 'Bekannte Rezepte liegen schon bereit.', href: '/rezepte' },
-		{ done: data.total > 0, title: 'Erste Brühung', text: 'Timer starten, Werte antippen, bewerten.', href: data.setup.product ? `/bruehen?produkt=${data.setup.product}` : '/bruehen' }
+		{ done: data.setup.product != null, title: 'Ersten Kaffee erfassen', text: 'Link zum Shop einfügen, der Rest füllt sich.', href: '/produkte/neu' },
+		{ done: data.setup.gear, title: 'Mühle eintragen', text: 'Dann merkt sich beandb den Mahlgrad pro Kaffee.', href: '/geraete?neu=muehle' },
+		{ done: false, title: 'Erste Brühung', text: 'Timer starten, Werte antippen, bewerten.', href: data.setup.product ? `/bruehen?produkt=${data.setup.product}` : '/bruehen' }
 	]);
 </script>
 
-<header class="mb-6 flex items-center gap-3">
-	<div class="min-w-0 flex-1">
-		<p class="font-semibold text-muted-foreground">{hello},</p>
-		<h1 class="display truncate pb-1 text-[2.125rem] capitalize">{user.name}</h1>
-	</div>
-	<a href="/suche" aria-label="Suchen" class="panel grid size-12 place-items-center rounded-full!"><Search size={21} strokeWidth={2.75} /></a>
-	<a href="/konto" aria-label="Dein Konto"><Person name={user.name} color={user.color} size={48} /></a>
-</header>
+<svelte:head><title>Start · beandb</title></svelte:head>
+<h1 class="sr-only">Start</h1>
 
-<div class="grid gap-9">
-	{#if last}
-		<section class="grid gap-3">
-			<a href="/bruehen?produkt={last.productId}&methode={last.method}" class="panel lift block overflow-hidden bg-primary! text-primary-foreground">
-				<span class="flex items-stretch border-b-2 border-foreground">
-					<CoffeeArt photo={last.photo} id={last.productId} roaster={last.roaster} name={last.product} class="size-28 shrink-0 border-r-2 border-foreground" />
-					<span class="flex min-w-0 flex-1 flex-col justify-center px-4 py-3">
-						<span class="font-bold">Nochmal {METHODS[last.method].name}</span>
-						<span class="display line-clamp-2 py-0.5 text-[1.625rem]">{last.product}</span>
-						<span class="truncate font-medium">{last.roaster}</span>
-					</span>
-				</span>
-				<span class="grid grid-cols-4 divide-x-2 divide-foreground bg-card text-card-foreground">
-					{#each [['Kaffee', last.dose == null ? '–' : `${num(last.dose)} g`], [METHODS[last.method].ratioBy === 'yield' ? 'Yield' : 'Wasser', out ? `${num(out)} g` : '–'], ['Mahlgrad', last.grind ?? '–'], ['Zeit', time(last.time) || '–']] as [label, value] (label)}
-						<span class="flex min-w-0 flex-col px-2 py-2.5 text-center"><span class="figures truncate text-lg font-extrabold">{value}</span><span class="text-[0.8125rem] text-muted-foreground">{label}</span></span>
-					{/each}
-				</span>
-				<span class="flex items-center justify-between gap-3 border-t-2 border-foreground px-4 py-3">
-					<span class="font-semibold">{#if last.tip}Tipp: {last.tip.title}{:else}{ratioText(ratio(last.method, last)) || 'Los gehts'}{/if}</span>
-					<ArrowRight size={24} strokeWidth={3} class="shrink-0" />
-				</span>
-			</a>
-			{#if data.again.length}
-				<div class="scroller">
-					{#each data.again as b (b.id)}
-						<a href="/bruehen?produkt={b.productId}&methode={b.method}" class="panel flex max-w-64 items-center gap-2.5 p-2 pr-4"><MethodBadge method={b.method} size={40} /><span class="min-w-0"><span class="block truncate leading-tight font-extrabold">{b.product}</span><span class="text-sm text-muted-foreground">{METHODS[b.method].name}</span></span></a>
-					{/each}
-				</div>
-			{/if}
+<div class="grid gap-8">
+	<nav class="grid grid-cols-2 gap-3" aria-label="Schnellzugriff">
+		<a href="/bruehen" class={tile} style="background: #ff6347"><Plus size={32} strokeWidth={3} /><span class="text-lg font-extrabold">Brühen</span></a>
+		<button type="button" class={tile} style="background: #ffd23f" onclick={() => (adding = true)}><SquarePen size={30} strokeWidth={2.5} /><span class="text-lg font-extrabold">Neu erfassen</span></button>
+		<a href="/rezepte" class={tile} style="background: #6fdc97"><BookOpen size={30} strokeWidth={2.5} /><span class="text-lg font-extrabold">Rezepte</span></a>
+		<a href="/produkte" class={tile} style="background: #8cc4f7"><Coffee size={30} strokeWidth={2.5} /><span class="text-lg font-extrabold">Kaffees</span></a>
+	</nav>
+
+	{#if data.again.length}
+		<section>
+			<h2 class="mb-3">Nochmal brühen</h2>
+			<ul class="panel rows overflow-hidden">
+				{#each data.again as b (b.id)}
+					<li><a href="/bruehen?produkt={b.productId}&methode={b.method}" class="flex items-center gap-3 p-3 active:bg-muted">
+						<MethodBadge method={b.method} size={42} />
+						<span class="min-w-0 flex-1"><span class="block truncate font-extrabold">{b.product}</span><span class="figures block truncate text-sm text-muted-foreground">{facts(b)}</span></span>
+						<RotateCw size={20} strokeWidth={3} class="shrink-0" />
+					</a></li>
+				{/each}
+			</ul>
 		</section>
 	{:else}
-		<section class="grid gap-4">
-			<h2 class="text-2xl!">In vier Schritten startklar</h2>
+		<section>
+			<h2 class="mb-3">So geht es los</h2>
 			<ol class="panel rows">
 				{#each steps as s, i (s.title)}
 					<li><a href={s.href} class="flex items-center gap-3 p-4 {s.done ? 'text-muted-foreground' : ''}">
-						<span class="grid size-10 shrink-0 place-items-center rounded-full border-2 border-foreground font-black {s.done ? 'bg-success text-ink' : 'bg-secondary text-ink'}">{#if s.done}<Check size={20} strokeWidth={3.5} />{:else}{i + 1}{/if}</span>
+						<span class="grid size-10 shrink-0 place-items-center rounded-full border-2 border-foreground font-black text-ink {s.done ? 'bg-success' : 'bg-secondary'}">{#if s.done}<Check size={20} strokeWidth={3.5} />{:else}{i + 1}{/if}</span>
 						<span class="flex-1"><span class="block font-extrabold {s.done ? 'line-through' : ''}">{s.title}</span>{#if !s.done}<span class="text-sm text-muted-foreground">{s.text}</span>{/if}</span>
 						{#if !s.done}<ArrowRight size={20} strokeWidth={3} />{/if}
 					</a></li>
@@ -86,56 +79,31 @@
 		</section>
 	{/if}
 
-	{#if data.due.length || data.low.length}
-		<section class="panel rows overflow-hidden" aria-label="Zu tun">
-			{#each data.low as p (p.id)}
-				<div class="flex min-h-16 items-center gap-3 px-4 py-2"><Package size={22} strokeWidth={2.5} class="shrink-0" /><a href="/produkte/{p.id}" class="min-w-0 flex-1"><span class="block truncate font-extrabold">{p.name}</span><span class="text-sm text-muted-foreground">{p.left ? `Nur noch ${p.left} g` : 'Rechnerisch leer'}</span></a>{#if p.url}<Btn size="sm" href={p.url} target="_blank" rel="noreferrer">Zum Shop</Btn>{/if}</div>
-			{/each}
-			{#each data.due as c (c.id)}
-				<div class="flex min-h-16 items-center gap-3 px-4 py-2"><Sparkles size={22} strokeWidth={2.5} class="shrink-0" /><a href="/pflege" class="min-w-0 flex-1"><span class="block font-extrabold">{c.name}</span><span class="text-sm text-muted-foreground">{c.gear}, {c.label.charAt(0).toLowerCase() + c.label.slice(1)}</span></a>
-					<ActionForm action="?/erledigt" class="" done="Erledigt"><input type="hidden" name="id" value={c.id} /><Btn type="submit" size="sm" aria-label="{c.name} erledigt">Erledigt</Btn></ActionForm></div>
-			{/each}
-		</section>
-	{/if}
-
 	{#if data.open.length}
 		<section>
-			<div class="mb-3 flex items-baseline justify-between"><h2>Offene Packungen</h2><a href="/produkte?zeig=offen" class="font-semibold text-leaf underline decoration-2 underline-offset-4">Alle</a></div>
-			<div class="scroller">{#each data.open.slice(0, 10) as p (p.id)}<div class="w-44"><ProductCard product={p} showBag /></div>{/each}</div>
+			<div class="mb-3 flex items-center justify-between"><h2>Offene Packungen</h2><Btn size="sm" href="/produkte?zeig=offen">Alle</Btn></div>
+			<div class="scroller">{#each data.open as p (p.id)}<div class="w-44"><ProductCard product={p} showBag /></div>{/each}</div>
 		</section>
 	{/if}
 
-	{#if data.total}
-		<section>
-			<h2 class="mb-3">Letzte sieben Tage</h2>
-			<a href="/statistik" class="panel lift grid grid-cols-[auto_1fr] items-end gap-5 p-4">
-				<span>
-					<span class="display figures block text-6xl">{weekCount}</span>
-					<span class="mt-2 block font-semibold">{weekCount === 1 ? 'Brühung' : 'Brühungen'}</span>
-					{#if data.streak > 1}<span class="mt-1 flex items-center gap-1 text-sm font-bold text-cherry"><Flame size={16} strokeWidth={2.75} /> {data.streak} Tage in Folge</span>{/if}
-				</span>
-				<span class="grid h-24 grid-cols-7 items-end gap-1.5" role="img" aria-label={data.week.map((d) => `${d.label}: ${d.count}`).join(', ')}>
-					{#each data.week as d, i (i)}
-						<span class="flex h-full flex-col items-center justify-end gap-1">
-							<span class="w-full rounded-t-[4px] {d.count ? '' : 'bg-border'}" style="height: {d.count ? Math.max(10, (d.count / weekMax) * 66) : 4}px; {d.count ? 'background: var(--m-aeropress)' : ''}"></span>
-							<span class="text-xs {d.today ? 'font-black' : 'text-muted-foreground'}">{d.label}</span>
-						</span>
-					{/each}
-				</span>
-			</a>
+	{#if data.due.length || data.low.length}
+		<section aria-label="Zu tun">
+			<h2 class="mb-3">Zu tun</h2>
+			<div class="panel rows overflow-hidden">
+				{#each data.low as p (p.id)}
+					<div class="flex min-h-16 items-center gap-3 px-4 py-2"><Package size={22} strokeWidth={2.5} class="shrink-0" /><a href="/produkte/{p.id}" class="min-w-0 flex-1"><span class="block truncate font-extrabold">{p.name}</span><span class="text-sm text-muted-foreground">{p.left ? `Nur noch ${p.left} g` : 'Rechnerisch leer'}</span></a>{#if p.url}<Btn size="sm" href={p.url} target="_blank" rel="noreferrer">Zum Shop</Btn>{/if}</div>
+				{/each}
+				{#each data.due as c (c.id)}
+					<div class="flex min-h-16 items-center gap-3 px-4 py-2"><Sparkles size={22} strokeWidth={2.5} class="shrink-0" /><a href="/pflege" class="min-w-0 flex-1"><span class="block font-extrabold">{c.name}</span><span class="text-sm text-muted-foreground">{c.gear}, {c.label.charAt(0).toLowerCase() + c.label.slice(1)}</span></a>
+						<ActionForm action="?/erledigt" class="" done="Erledigt"><input type="hidden" name="id" value={c.id} /><Btn type="submit" size="sm" aria-label="{c.name} erledigt">Erledigt</Btn></ActionForm></div>
+				{/each}
+			</div>
 		</section>
-
-		<section>
-			<div class="mb-3 flex items-baseline justify-between"><h2>Zuletzt gebrüht</h2><a href="/bruehungen" class="font-semibold text-leaf underline decoration-2 underline-offset-4">Alle</a></div>
-			<div class="panel rows overflow-hidden">{#each data.recent as b (b.id)}<BrewRow brew={b} showProduct />{/each}</div>
-		</section>
-	{/if}
-
-	{#if data.wishes.length}
-		<section><h2 class="mb-3">Will ich probieren</h2><div class="scroller">{#each data.wishes as p (p.id)}<div class="w-40"><ProductCard product={p} /></div>{/each}</div></section>
-	{/if}
-
-	{#if last && !data.open.length}
-		<section class="panel grid justify-items-start gap-3 border-dashed p-4"><p>Trag beim Kaffee die Packung ein. Dann siehst du hier, was offen ist, wie frisch es ist und wie viel übrig bleibt.</p><Btn size="sm" href="/produkte/{last.productId}">Packung erfassen</Btn></section>
 	{/if}
 </div>
+
+<Drawer bind:open={adding} title="Neu erfassen">
+	<ul class="panel rows overflow-hidden">
+		{#each kinds as k (k.label)}<li><a href={k.href} class="flex min-h-16 items-center gap-3 px-4 py-2 active:bg-muted"><k.icon size={24} strokeWidth={2.5} class="shrink-0" /><span class="flex-1"><span class="block text-lg leading-tight font-extrabold">{k.label}</span><span class="text-sm text-muted-foreground">{k.text}</span></span><ArrowRight size={20} strokeWidth={3} /></a></li>{/each}
+	</ul>
+</Drawer>

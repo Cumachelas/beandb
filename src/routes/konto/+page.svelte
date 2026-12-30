@@ -14,7 +14,7 @@
 	let color = $state(untrack(() => data.user!.color ?? AVATAR_COLORS[0]!));
 </script>
 
-<Header title="Konto" back="/mehr" />
+<Header title="Konto" />
 <div class="grid gap-10">
 	<ActionForm action="?/profil" done="Profil gespeichert">
 		{#snippet children(busy)}

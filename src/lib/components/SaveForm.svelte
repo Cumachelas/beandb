@@ -28,7 +28,7 @@
 	};
 })}>
 	{@render children()}
-	<div class="fixed inset-x-0 bottom-0 z-20 border-t-2 border-foreground bg-background px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] lg:left-60">
+	<div class="fixed inset-x-0 bottom-0 z-20 border-t-2 border-foreground bg-background px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] lg:right-64">
 		<div class="mx-auto max-w-2xl">
 			{#if error}<p role="alert" class="mb-3 font-semibold text-cherry">{error}</p>{/if}
 			<Btn type="submit" variant="default" size="lg" class="w-full" disabled={saving || busy}>{saving ? 'Speichert …' : busy ? 'Foto lädt …' : label}</Btn>

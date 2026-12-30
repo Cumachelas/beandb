@@ -92,20 +92,6 @@ export function streak(times: number[], now = Date.now()): number {
 	return n;
 }
 
-/** Die letzten sieben Tage, ältester zuerst */
-export function week(times: number[], now = Date.now()): { label: string; count: number; today: boolean }[] {
-	const today = startOfDay(now);
-	return Array.from({ length: 7 }, (_, i) => {
-		const d = plusDays(today, i - 6);
-		return {
-			label: new Date(d).toLocaleDateString('de-CH', { weekday: 'short' }).replace('.', ''),
-			count: times.filter((t) => t >= d && t < plusDays(d, 1)).length,
-			today: d === today
-		};
-	});
-}
-
-
 /** Ein Jahr auf einen Blick */
 export function yearRecap(all: StatBrew[], year: number) {
 	const from = new Date(year, 0, 1).getTime();

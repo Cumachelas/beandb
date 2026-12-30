@@ -1,11 +1,12 @@
 <script lang="ts">
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import GitCompareArrows from '@lucide/svelte/icons/git-compare-arrows';
+	import Lock from '@lucide/svelte/icons/lock';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import RotateCw from '@lucide/svelte/icons/rotate-cw';
 	import Star from '@lucide/svelte/icons/star';
 	import { enhance } from '$app/forms';
-	import { balanceText, strengthText, TASTE } from '#lib/advice.ts';
+	import { RATING, TASTE, tasteLine } from '#lib/advice.ts';
 	import Btn from '#lib/components/Btn.svelte';
 	import CoffeeArt from '#lib/components/CoffeeArt.svelte';
 	import ConfirmButton from '#lib/components/ConfirmButton.svelte';
@@ -26,7 +27,6 @@
 	const b = $derived(data.brew);
 	const age = $derived(beanAge(b, b.brewedAt));
 	const cost = $derived(b.bagPrice != null && b.bagWeight && b.dose ? (b.bagPrice / b.bagWeight) * b.dose : null);
-	const verdict = $derived([b.uneven ? 'Sauer und bitter zugleich' : balanceText(b.balance), strengthText(b.strength) && `Stärke: ${strengthText(b.strength)!.toLowerCase()}`].filter(Boolean));
 
 	/** Was war anders als beim Mal davor? */
 	const diff = $derived.by(() => {
@@ -48,6 +48,7 @@
 <Header title={METHODS[b.method].name} back="/bruehungen" sub="{dateTime(b.brewedAt)}{b.mine ? '' : `, von ${b.by}`}"><MethodBadge method={b.method} size={52} /></Header>
 
 <div class="grid gap-7">
+	{#if b.private}<p class="-mb-3 flex items-center gap-2 font-semibold text-muted-foreground"><Lock size={18} strokeWidth={2.75} /> Privat, nur für dich sichtbar</p>{/if}
 	<a href="/produkte/{b.productId}" class="panel lift flex items-center gap-3 overflow-hidden">
 		<CoffeeArt photo={data.product.photo} id={b.productId} roaster={b.roaster} name={b.product} class="size-20 shrink-0 border-r-2 border-foreground" />
 		<span class="min-w-0 flex-1 py-2 pr-3"><span class="block truncate text-lg font-extrabold">{b.product}</span><span class="block truncate text-sm text-muted-foreground">{b.roaster}</span>
@@ -60,7 +61,8 @@
 				{#each [1, 2, 3, 4, 5] as n (n)}<button name="sterne" value={b.rating === n ? 0 : n} aria-label="{n} von 5 Sternen" aria-pressed={b.rating === n} class="grid h-12 w-13 touch-manipulation place-items-center"><Star size={38} strokeWidth={2} fill={b.rating && n <= b.rating ? 'currentColor' : 'none'} /></button>{/each}
 			</form>
 		{:else if b.rating}<Stars value={b.rating} size={30} />{/if}
-		{#if verdict.length}<p class="text-lg font-bold">{verdict.join('. ')}</p>{/if}
+		{#if b.rating}<p class="-mt-2 text-lg font-bold">{RATING[b.rating - 1]}</p>{/if}
+		{#if TASTE.some((t) => b.taste[t.key])}<TasteChart taste={b.taste} />{/if}
 		{#if b.notes}<p class="whitespace-pre-line">{b.notes}</p>{/if}
 		{#if b.flavors.length}<ul class="flex flex-wrap gap-2">{#each b.flavors as f (f)}<li class="rounded-full border-2 border-foreground bg-card px-3 py-1 font-semibold">{f}</li>{/each}</ul>{/if}
 	</section>
@@ -74,11 +76,10 @@
 		</section>
 	{/if}
 
-	{#if TASTE.some((t) => b.taste[t.key])}<section><h2 class="mb-3">Profil</h2><TasteChart taste={b.taste} /></section>{/if}
 	<Tips tips={data.tips} title="Beim nächsten Mal" />
 	<Gallery ids={b.photoIds} alt="Foto der Brühung" />
 
-	{#if b.recipeId && b.recipe}<p>Nach dem Rezept <a href="/rezepte/{b.recipeId}" class="font-bold underline decoration-2 underline-offset-4">{b.recipe}</a>.</p>{/if}
+	{#if b.recipeId && b.recipe}<Btn href="/rezepte/{b.recipeId}"><BookOpen size={18} strokeWidth={2.75} /> Rezept: {b.recipe}</Btn>{/if}
 
 	{#if b.mine}
 		<div class="grid gap-3 sm:grid-cols-2">
@@ -88,7 +89,7 @@
 		<div class="flex flex-wrap gap-3 border-t-2 border-border pt-6">
 			<Btn href="/bruehungen/{b.id}/bearbeiten"><Pencil size={18} strokeWidth={2.75} /> Bearbeiten</Btn>
 			<Btn href="/bruehungen/vergleich?a={b.id}"><GitCompareArrows size={18} strokeWidth={2.75} /> Vergleichen</Btn>
-			<ShareButton title={b.product} text={shareText({ title: `${b.product}, ${b.roaster}`, method: b.method, values: b, grinder: b.grinder, brewer: b.brewer, notes: b.notes, verdict: [[b.rating ? `${b.rating} von 5 Sternen` : '', ...verdict].filter(Boolean).join('. ')] })} />
+			<ShareButton title={b.product} text={shareText({ title: `${b.product}, ${b.roaster}`, method: b.method, values: b, grinder: b.grinder, brewer: b.brewer, notes: b.notes, verdict: [[b.rating ? `${b.rating} von 5 Sternen` : '', tasteLine(b.taste)].filter(Boolean).join('. ')] })} />
 			<ConfirmButton variant="ghost" title="Brühung löschen?" text="Werte, Bewertung und Fotos sind danach weg.">Löschen</ConfirmButton>
 		</div>
 	{/if}

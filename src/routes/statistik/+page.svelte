@@ -41,7 +41,7 @@
 	</section>
 {/snippet}
 
-<Header title="Statistik" back="/mehr">{#if data.any}<Btn size="sm" href="/rueckblick">Jahr</Btn>{/if}</Header>
+<Header title="Statistik">{#if data.any}<Btn size="sm" href="/rueckblick">Jahr</Btn>{/if}</Header>
 {#if !data.any}
 	<Empty title="Noch keine Zahlen" text="Nach den ersten Brühungen siehst du hier, was du wie oft und wie gerne trinkst."><Btn variant="default" href="/bruehen">Brühen</Btn></Empty>
 {:else}

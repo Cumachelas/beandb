@@ -1,4 +1,5 @@
-import { and, asc, count, desc, eq, getTableColumns, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, getTableColumns, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
+import type { TasteScores } from '../advice.ts';
 import { ROAST_FOR } from '../coffee.ts';
 import { isoDay as localDay } from '../format.ts';
 import { emptyValues, METHODS, type BrewValues, type MethodId } from '../methods.ts';
@@ -42,7 +43,8 @@ export function listProducts(userId: number) {
 	}).from(products).innerJoin(roasters, eq(roasters.id, products.roasterId)).orderBy(desc(products.createdAt), desc(products.id)).all();
 
 	const open = new Map<number, Bag>();
-	for (const b of selectBags(isNull(bags.finishedAt)).all()) if (!open.has(b.productId)) open.set(b.productId, b);
+	// Die offene vor der noch verschlossenen
+	for (const b of selectBags(isNull(bags.finishedAt)).all()) if (!open.has(b.productId) || (b.openedAt && !open.get(b.productId)!.openedAt)) open.set(b.productId, b);
 	return rows.map((r) => ({ ...r, bag: open.get(r.id) ?? null }));
 }
 export type ProductItem = ReturnType<typeof listProducts>[number];
@@ -81,7 +83,7 @@ export type Roaster = NonNullable<ReturnType<typeof getRoaster>>;
 
 export const listGrinders = () =>
 	db.select({
-		id: grinders.id, name: grinders.name, step: grinders.step, notes: grinders.notes,
+		id: grinders.id, name: grinders.name, parts: grinders.parts, min: grinders.min, max: grinders.max, notes: grinders.notes,
 		used: sql<number>`(SELECT count(*) FROM brews WHERE brews.grinderId = ${outer(grinders.id)})`
 	}).from(grinders).orderBy(sql`${grinders.name} COLLATE NOCASE`).all();
 export type Grinder = ReturnType<typeof listGrinders>[number];
@@ -95,11 +97,12 @@ export type Brewer = ReturnType<typeof listBrewers>[number];
 
 // ---------- Brühungen ----------
 
-const shares = sql`json_extract(${users.settings}, '$.share') = 1`;
+/** Eigene, und von den anderen alles ausser Privatem */
+const visible = (userId: number) => or(eq(brews.userId, userId), eq(brews.private, false));
 const brewItem = {
 	id: brews.id, method: brews.method, dose: brews.dose, yield: brews.yield, time: brews.time, params: brews.params, grind: brews.grind,
-	grinderId: brews.grinderId, rating: brews.rating, balance: brews.balance, strength: brews.strength, notes: brews.notes, brewedAt: brews.brewedAt,
-	uneven: brews.uneven, roastDate: bags.roastDate, frozenAt: bags.frozenAt, thawedAt: bags.thawedAt, productId: brews.productId, product: products.name, roaster: roasters.name, userId: brews.userId, by: users.name,
+	grinderId: brews.grinderId, rating: brews.rating, taste: brews.taste, private: brews.private, notes: brews.notes, brewedAt: brews.brewedAt,
+	roastDate: bags.roastDate, frozenAt: bags.frozenAt, thawedAt: bags.thawedAt, productId: brews.productId, product: products.name, roaster: roasters.name, userId: brews.userId, by: users.name,
 	photo: productPhoto(brews.productId)
 };
 export interface BrewFilter { productId?: number; method?: MethodId; rating?: number; q?: string; limit?: number; offset?: number }
@@ -114,17 +117,20 @@ function brewQuery(where: SQL | undefined, f: BrewFilter) {
 			f.productId ? eq(brews.productId, f.productId) : undefined,
 			f.method ? eq(brews.method, f.method) : undefined,
 			f.rating ? sql`${brews.rating} >= ${f.rating}` : undefined,
-			like ? sql`(${products.name} LIKE ${like} ESCAPE '\\' OR ${roasters.name} LIKE ${like} ESCAPE '\\' OR ${brews.notes} LIKE ${like} ESCAPE '\\')` : undefined
+			like ? sql`(${products.name} LIKE ${like} ESCAPE '\\' OR ${roasters.name} LIKE ${like} ESCAPE '\\' OR ${brews.notes} LIKE ${like} ESCAPE '\\' OR ${brews.flavors} LIKE ${like} ESCAPE '\\')` : undefined
 		))
 		.orderBy(desc(brews.brewedAt), desc(brews.id)).limit(f.limit ?? 500).offset(f.offset ?? 0).all();
 }
 export const listBrews = (userId: number, f: BrewFilter = {}) => brewQuery(eq(brews.userId, userId), f);
 export type BrewItem = ReturnType<typeof listBrews>[number];
 
-/** Brühungen anderer Nutzer, die das Teilen eingeschaltet haben */
-export const listSharedBrews = (userId: number, f: BrewFilter = {}) => brewQuery(and(sql`${brews.userId} <> ${userId}`, shares), f);
+export const listAllBrews = (userId: number, f: BrewFilter = {}) => brewQuery(visible(userId), f);
+/** Öffentliche Brühungen der anderen */
+export const listSharedBrews = (userId: number, f: BrewFilter = {}) => brewQuery(and(ne(brews.userId, userId), eq(brews.private, false)), f);
+export const countPrivate = (userId: number) => db.select({ n: count() }).from(brews).where(and(eq(brews.userId, userId), eq(brews.private, true))).get()!.n;
+export const publishBrews = (userId: number) => db.update(brews).set({ private: false }).where(eq(brews.userId, userId)).run();
 
-/** Eigene Brühung, oder eine geteilte zum Ansehen (`mine` = false) */
+/** Eigene Brühung, oder eine öffentliche zum Ansehen (`mine` = false) */
 export function getBrew(id: number, userId: number) {
 	const row = db.select({
 		...getTableColumns(brews), product: products.name, roaster: roasters.name, roasterId: products.roasterId, grinder: grinders.name, brewer: brewers.name,
@@ -132,7 +138,7 @@ export function getBrew(id: number, userId: number) {
 	}).from(brews).innerJoin(products, eq(products.id, brews.productId)).innerJoin(roasters, eq(roasters.id, products.roasterId))
 		.innerJoin(users, eq(users.id, brews.userId)).leftJoin(bags, eq(bags.id, brews.bagId)).leftJoin(brewers, eq(brewers.id, brews.brewerId))
 		.leftJoin(grinders, eq(grinders.id, brews.grinderId)).leftJoin(recipes, eq(recipes.id, brews.recipeId))
-		.where(and(eq(brews.id, id), or(eq(brews.userId, userId), shares))).get();
+		.where(and(eq(brews.id, id), visible(userId))).get();
 	return row && { ...row, mine: row.userId === userId, photoIds: photoIds({ brewId: id }) };
 }
 export function getOwnBrew(id: number, userId: number) {
@@ -174,16 +180,13 @@ export interface Prefill {
 	values: BrewValues;
 	bagId: number | null;
 	source: 'rezept' | 'letzte' | null;
-	/** Gemessene Zeiten vom letzten Mal bzw. Zielzeiten: nur Hinweis, nie als Messwert übernommen */
-	target: { time: number | null; laps: Record<string, number> };
+	/** Zeit vom letzten Mal bzw. aus dem Rezept: nur Hinweis, nie als Messwert übernommen */
+	target: number | null;
 	last: {
-		id: number; rating: number | null; notes: string | null; brewedAt: number; balance: number | null; strength: number | null; uneven: boolean;
+		id: number; rating: number | null; notes: string | null; brewedAt: number; taste: TasteScores;
 		dose: number | null; yield: number | null; time: number | null; grind: string | null; params: BrewValues['params'];
 	} | null;
 }
-
-/** Messungen im Glas gelten nur für die eine Brühung */
-const MEASURED = ['tds'];
 
 export function prefill(userId: number, productId: number, method: MethodId, recipeId?: number | null, fromId?: number | null): Prefill {
 	const mine = eq(brews.userId, userId);
@@ -196,15 +199,9 @@ export function prefill(userId: number, productId: number, method: MethodId, rec
 	const base = recipe ?? from ?? same;
 
 	const values = base ? pickValues(base) : emptyValues();
-	const target: Prefill['target'] = { time: values.time, laps: {} };
+	const target = values.time;
 	values.time = null;
-	for (const f of METHODS[method].fields) {
-		const v = values.params[f.key];
-		if (f.type === 'time' && f.lap) {
-			if (typeof v === 'number') target.laps[f.key] = v;
-		} else if (!MEASURED.includes(f.key)) continue;
-		delete values.params[f.key];
-	}
+	for (const f of METHODS[method].fields) if (f.old) delete values.params[f.key];
 
 	// Ausrüstung bleibt meist gleich, auch bei einem anderen Kaffee
 	const gear = latest(eq(brews.method, method));
@@ -218,7 +215,8 @@ export function prefill(userId: number, productId: number, method: MethodId, rec
 	// Rezepte kennen den Mahlgrad oft nicht, die letzte Brühung mit derselben Mühle schon
 	if (!values.grind && same?.grind && same.grinderId === values.grinderId) values.grind = same.grind;
 
-	const open = listBags(productId).filter((b) => !b.finishedAt);
+	// Zuerst die offenen, dann die älteste verschlossene
+	const open = listBags(productId).filter((b) => !b.finishedAt).reverse().sort((a, b) => Number(!!b.openedAt) - Number(!!a.openedAt));
 	const lastBag = latest(eq(brews.productId, productId))?.bagId;
 	return {
 		values,
@@ -226,13 +224,21 @@ export function prefill(userId: number, productId: number, method: MethodId, rec
 		bagId: (open.find((b) => b.id === lastBag) ?? open[0])?.id ?? null,
 		source: recipe ? 'rezept' : base ? 'letzte' : null,
 		last: same ? {
-			id: same.id, rating: same.rating, notes: same.notes, brewedAt: same.brewedAt, balance: same.balance, strength: same.strength, uneven: same.uneven,
+			id: same.id, rating: same.rating, notes: same.notes, brewedAt: same.brewedAt, taste: same.taste,
 			dose: same.dose, yield: same.yield, time: same.time, grind: same.grind, params: same.params
 		} : null
 	};
 }
 
 // ---------- Speichern ----------
+
+/** Adresse der Startseite, wenn der Name der Rösterei darin steckt. Ein Händler mit vielen Röstereien zählt nicht. */
+function ownShop(url: string, roaster: string): string | null {
+	const { origin, hostname } = new URL(url);
+	const plain = (s: string) => s.toLowerCase().normalize('NFD').replace(/[^a-z\d]/g, '');
+	const words = roaster.split(/[\s&-]+/).map(plain).filter((w) => w.length >= 4 && !/^(kaffee|coffee|roast|roest|rost)/.test(w));
+	return words.some((w) => plain(hostname).includes(w)) ? origin : null;
+}
 
 const exists = (table: typeof products | typeof brewers | typeof recipes | typeof users, id: number | null) =>
 	id != null && !!db.select({ id: table.id }).from(table).where(eq(table.id, id)).get();
@@ -274,13 +280,16 @@ export async function saveProduct(userId: number, p: Obj, id?: number): Promise<
 	const row = {
 		name: required(p.name, 'Name', 120), origins, kind: oneOf(p.kind, ['single', 'blend'] as const),
 		roastFor: oneOf(p.roastFor, ROAST_FOR.map((r) => r.id)), roast: scale(p.roast, 1, 5), flavors: tags(p.flavors, 'Aromen'),
-		arabica: scale(p.arabica, 0, 100), decaf: p.decaf === true, certs: tags(p.certs, 'Zertifikate', 10), score: number(p.score, 'SCA-Punkte', 0, 100),
-		url: website(p.url, 'Link'), notes: text(p.notes, 'Notiz', 2000)
+		decaf: p.decaf === true, url: website(p.url, 'Link'), notes: text(p.notes, 'Notiz', 2000)
 	};
 	const pics = photoList(p.photoIds);
 	const bag = bagData(p.bag);
 	const saved = db.transaction(() => {
-		const data = { ...row, roasterId: findOrCreate(roasters, roaster) };
+		const roasterId = findOrCreate(roasters, roaster);
+		// Kommt der Kaffee aus dem Shop der Rösterei selbst, ist damit auch ihre Website bekannt
+		const site = row.url && ownShop(row.url, roaster);
+		if (site) db.update(roasters).set({ website: site }).where(and(eq(roasters.id, roasterId), isNull(roasters.website))).run();
+		const data = { ...row, roasterId };
 		if (id) {
 			db.update(products).set(data).where(eq(products.id, id)).run();
 			return id;
@@ -323,8 +332,25 @@ export function freezeBag(id: number, on: boolean) {
 	else if (b.thawedAt) throw new InputError('Schon einmal aufgetaut. Nochmal einfrieren schadet dem Kaffee.');
 	else db.update(bags).set({ frozenAt: today, thawedAt: null }).where(eq(bags.id, id)).run();
 }
-export const finishBag = (id: number, done: boolean) =>
+export function finishBag(id: number, done: boolean) {
+	if (done) openBag(id);
 	db.update(bags).set({ finishedAt: done ? Date.now() : null }).where(eq(bags.id, id)).run();
+}
+/** Nur beim ersten Mal, danach bleibt der Tag stehen */
+export const openBag = (id: number, at = Date.now()) => db.update(bags).set({ openedAt: at }).where(and(eq(bags.id, id), isNull(bags.openedAt))).run();
+export function closeBag(id: number) {
+	if (selectBags(eq(bags.id, id)).get()?.brewCount) throw new InputError('Aus dieser Packung wurde schon gebrüht.');
+	db.update(bags).set({ openedAt: null }).where(eq(bags.id, id)).run();
+}
+/** Nachgewogen: Ab jetzt zählt diese Menge, spätere Brühungen gehen davon ab */
+export function correctBag(id: number, raw: unknown) {
+	const rest = number(raw, 'Restmenge', 0, 50_000);
+	if (rest == null) throw new InputError('Wie viel ist noch drin?');
+	const b = selectBags(eq(bags.id, id)).get();
+	if (!b) return;
+	if (b.weight && rest > b.weight) throw new InputError(`In die Packung passen nur ${b.weight} g. Ändere zuerst den Inhalt.`);
+	db.update(bags).set(b.weight ? { loss: b.weight - b.used - rest } : { weight: b.used + rest, loss: 0 }).where(eq(bags.id, id)).run();
+}
 export const deleteBag = (id: number) => db.delete(bags).where(eq(bags.id, id)).run();
 
 export async function saveRoaster(userId: number, p: Obj, id?: number): Promise<number> {
@@ -341,7 +367,11 @@ export async function saveRoaster(userId: number, p: Obj, id?: number): Promise<
 }
 
 export function saveGrinder(p: Obj, id?: number) {
-	const data = { name: required(p.name, 'Name', 80), step: number(p.step, 'Schrittweite', 0.01, 100), notes: text(p.notes, 'Notiz', 500) };
+	const data = {
+		name: required(p.name, 'Name', 80), parts: scale(p.parts, 1, 4), min: number(p.min, 'Feinste Stufe', 0, 10_000), max: number(p.max, 'Gröbste Stufe', 0, 10_000),
+		notes: text(p.notes, 'Notiz', 500)
+	};
+	if (data.min != null && data.max != null && data.min >= data.max) throw new InputError('Die Skala geht vom kleineren zum grösseren Wert.');
 	const twin = byName(grinders, data.name);
 	if (twin && twin.id !== id) throw new InputError(`„${data.name}“ gibt es schon.`);
 	if (id) db.update(grinders).set(data).where(eq(grinders.id, id)).run();
@@ -384,9 +414,8 @@ export async function saveBrew(userId: number, method: MethodId, p: Obj, id?: nu
 	const pics = photoList(p.photoIds);
 	const recipeId = rowId(p.recipeId);
 	const clientKey = text(p.clientKey, 'Schlüssel', 64);
-	const uneven = p.uneven === true;
 	const data = {
-		rating: scale(p.rating, 1, 5), uneven, balance: uneven ? null : scale(p.balance, -2, 2), strength: scale(p.strength, -2, 2), taste: tasteScores(p.taste),
+		rating: scale(p.rating, 1, 5), taste: tasteScores(p.taste), private: p.private === true,
 		flavors: tags(p.flavors, 'Aromen'), notes: text(p.notes, 'Notiz', 2000)
 	};
 	const newBag = p.newBag ? bagData(p.newBag) : null;
@@ -402,6 +431,8 @@ export async function saveBrew(userId: number, method: MethodId, p: Obj, id?: nu
 		const bagId = newBag && hasBag(newBag)
 			? db.insert(bags).values({ ...newBag, productId }).returning({ id: bags.id }).get().id
 			: wantedBag ? db.select({ id: bags.id }).from(bags).where(and(eq(bags.id, wantedBag), eq(bags.productId, productId))).get()?.id ?? null : null;
+		// Wer daraus brüht, hat sie geöffnet
+		if (bagId) openBag(bagId, brewedAt || Date.now());
 		if (id) {
 			db.update(brews).set({ ...data, ...values, bagId, ...(brewedAt ? { brewedAt } : {}) }).where(and(eq(brews.id, id), eq(brews.userId, userId))).run();
 			return id;
@@ -456,23 +487,7 @@ export function canSeePhoto(id: string, userId: number): boolean {
 	return !!p && (p.userId === userId || p.roasterId != null || p.productId != null || (p.brewId != null && !!getBrew(p.brewId, userId)));
 }
 
-// ---------- Suche ----------
-
-export function search(userId: number, raw: string) {
-	const q = raw.trim().slice(0, 80);
-	const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-	const hit = (...parts: (string | null | undefined)[]) => {
-		const hay = parts.filter(Boolean).join(' ').toLowerCase();
-		return words.every((w) => hay.includes(w));
-	};
-	if (!words.length) return null;
-	return {
-		products: listProducts(userId).filter((p) => hit(p.name, p.roaster, ...p.flavors, ...p.origins.flatMap((o) => [o.country, o.region, o.farm, o.process, ...(o.varieties ?? [])]))).slice(0, 20),
-		roasters: listRoasters().filter((r) => hit(r.name, r.location)).slice(0, 10),
-		recipes: listRecipes().filter((r) => hit(r.name, r.product, r.source, METHODS[r.method].name)).slice(0, 10),
-		brews: brewQuery(eq(brews.userId, userId), { q, limit: 10 })
-	};
-}
+// ---------- Export ----------
 
 /** Alle eigenen Brühungen mit Namen statt Nummern, für den Export */
 export function exportBrews(userId: number) {

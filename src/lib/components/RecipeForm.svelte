@@ -3,7 +3,7 @@
 	import { METHODS, type BrewValues, type MethodId } from '#lib/methods.ts';
 	import type { Brewer, Grinder } from '#lib/server/repo.ts';
 	import SaveForm from './SaveForm.svelte';
-	import StepsEditor from './StepsEditor.svelte';
+	import StepsField from './StepsField.svelte';
 	import Stepper from './Stepper.svelte';
 	import ValueFields from './ValueFields.svelte';
 
@@ -33,14 +33,14 @@
 	</section>
 	<section class="grid gap-5">
 		<h2>Werte</h2>
-		<ValueFields all {method} bind:values={form.values} bind:newGrinder={form.newGrinder} bind:newBrewer={form.newBrewer} {grinders} {brewers} />
+		<ValueFields {method} bind:values={form.values} bind:newGrinder={form.newGrinder} bind:newBrewer={form.newBrewer} {grinders} {brewers} />
 		<div class="grid grid-cols-2 gap-3">
 			<Stepper big kind="time" label="Ziel {m.timeLabel}" start={m.start.time} max={7200} bind:value={form.values.time} />
 			{#if m.ratioBy === 'water'}<Stepper big label="Yield" unit="g" step={1} start={m.start.yield} min={0.1} max={5000} bind:value={form.values.yield} />{/if}
 		</div>
 	</section>
 	{#if m.steps}
-		<section class="grid gap-3"><h2>Aufgüsse</h2><StepsEditor bind:values={form.values} valve={m.valve} /></section>
+		<StepsField bind:values={form.values} valve={m.valve} />
 	{/if}
 	<section class="grid gap-4">
 		<div>

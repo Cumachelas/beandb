@@ -3,6 +3,7 @@
 	import Minus from '@lucide/svelte/icons/minus';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { num, parseNum, parseTime, time } from '#lib/format.ts';
+	import { hold } from '#lib/hold.ts';
 
 	interface Props {
 		value: number | null | undefined;
@@ -30,28 +31,6 @@
 		value = Math.min(max, Math.max(min, next));
 	}
 
-	let delay: ReturnType<typeof setTimeout>;
-	let repeat: ReturnType<typeof setInterval>;
-	let held = false;
-	function release() {
-		clearTimeout(delay);
-		clearInterval(repeat);
-	}
-	function press(dir: 1 | -1) {
-		release();
-		held = false;
-		delay = setTimeout(() => {
-			held = true;
-			repeat = setInterval(() => bump(dir), 70);
-		}, 400);
-	}
-	function click(dir: 1 | -1) {
-		release();
-		if (!held) bump(dir);
-		held = false;
-	}
-	$effect(() => release);
-
 	function input(e: Event & { currentTarget: HTMLInputElement }) {
 		typing = e.currentTarget.value;
 		const v = parse(typing);
@@ -62,8 +41,7 @@
 {#snippet button(dir: 1 | -1)}
 	<button type="button" aria-label="{label} {dir > 0 ? 'erhöhen' : 'verringern'}"
 		class="grid w-11 shrink-0 max-[350px]:w-9 touch-manipulation place-items-center self-stretch border-foreground bg-muted select-none active:bg-secondary active:text-secondary-foreground {dir > 0 ? 'border-l-2' : 'border-r-2'}"
-		onpointerdown={() => press(dir)} onpointerup={release} onpointerleave={release} onpointercancel={release}
-		oncontextmenu={(e) => e.preventDefault()} onclick={() => click(dir)}>
+		{@attach hold(() => bump(dir))}>
 		{#if dir > 0}<Plus size={20} strokeWidth={3} />{:else}<Minus size={20} strokeWidth={3} />{/if}
 	</button>
 {/snippet}

@@ -50,11 +50,10 @@ export const products = sqliteTable('products', {
 	/** Röststufe 1 (hell) bis 5 (dunkel) */
 	roast: integer(),
 	flavors: text({ mode: 'json' }).$type<string[]>().notNull().default([]),
-	/** Anteil Arabica in %, der Rest ist Robusta */
-	arabica: integer(),
 	decaf: integer({ mode: 'boolean' }).notNull().default(false),
+	/** Arabica-Anteil, Zertifikate und SCA-Punkte gibt es im Formular nicht mehr. Früher Erfasstes bleibt für den Export. */
+	arabica: integer(),
 	certs: text({ mode: 'json' }).$type<string[]>().notNull().default([]),
-	/** SCA-Punkte laut Hersteller */
 	score: real(),
 	url: text(),
 	notes: text(),
@@ -69,6 +68,10 @@ export const bags = sqliteTable('bags', {
 	/** Inhalt in g */
 	weight: real(),
 	price: real(),
+	/** Was neben den erfassten Brühungen noch fehlt oder zu viel ist, in g. Entsteht, wenn jemand die Restmenge korrigiert. */
+	loss: real().notNull().default(0),
+	/** leer heisst: noch zu. Die erste Brühung öffnet sie von selbst. */
+	openedAt: integer(),
 	/** Tag des Einfrierens und Auftauens. Dazwischen altert der Kaffee nicht. */
 	frozenAt: text(),
 	thawedAt: text(),
@@ -87,8 +90,11 @@ export const marks = sqliteTable('marks', {
 export const grinders = sqliteTable('grinders', {
 	id: id(),
 	name: text().notNull(),
-	/** Schrittweite der Knöpfe beim Mahlgrad */
-	step: real(),
+	/** Rasten zwischen zwei Zahlen der Skala: 3 heisst Schritte von 1/3 */
+	parts: integer(),
+	/** Bereich der Skala */
+	min: real(),
+	max: real(),
 	notes: text(),
 	createdAt: createdAt()
 });
@@ -174,14 +180,10 @@ export const brews = sqliteTable('brews', {
 	...values(),
 	bagId: integer().references(() => bags.id, { onDelete: 'set null' }),
 	rating: integer(),
-	/** −2 sauer bis 2 bitter */
-	balance: integer(),
-	/** −2 wässrig bis 2 zu stark */
-	strength: integer(),
-	/** gleichzeitig sauer und bitter, meist ungleichmässig durchflossen */
-	uneven: integer({ mode: 'boolean' }).notNull().default(false),
 	taste: text({ mode: 'json' }).$type<TasteScores>().notNull().default({}),
 	flavors: text({ mode: 'json' }).$type<string[]>().notNull().default([]),
+	/** nur für den eigenen Nutzer sichtbar */
+	private: integer({ mode: 'boolean' }).notNull().default(false),
 	brewedAt: integer().notNull(),
 	/** vom Client erzeugt: verhindert Doppeleinträge bei erneutem Senden */
 	clientKey: text()
@@ -199,6 +201,8 @@ export const photos = sqliteTable('photos', {
 	roasterId: integer().references(() => roasters.id, { onDelete: 'cascade' }),
 	productId: integer().references(() => products.id, { onDelete: 'cascade' }),
 	brewId: integer().references(() => brews.id, { onDelete: 'cascade' }),
+	/** Platz auf der Platte, beide Grössen zusammen */
+	bytes: integer(),
 	createdAt: createdAt()
 }, (t) => [
 	index('photos_roaster').on(t.roasterId),

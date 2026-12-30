@@ -31,7 +31,7 @@ export function verify(/** @type {string} */ file) {
 }
 
 /**
- * Geprüfter DB-Snapshot plus alle neuen Fotos. Fotos im Backup werden nie gelöscht.
+ * Geprüfter DB-Snapshot plus alle neuen Fotos. Ein gelöschtes Foto bleibt im Backup, solange ein Snapshot es noch kennt.
  * @param {import('better-sqlite3').Database} sqlite
  * @param {Kind} [kind]
  */
@@ -61,7 +61,47 @@ export async function runBackup(sqlite, kind = 'tag') {
 	const mine = kind === 'tag' ? DAILY : new RegExp(`^beandb-${kind}-`);
 	const old = readdirSync(BACKUP_DIR).filter((f) => ANY.test(f) && mine.test(f)).sort().slice(0, kind === 'tag' ? -KEEP_DAYS : -KEEP_EXTRA);
 	for (const file of old) rmSync(join(BACKUP_DIR, file));
-	return { target, copied };
+	// Nur nachts: Vor einem Zurückspielen darf nichts verschwinden, was dabei noch gebraucht wird
+	return { target, copied, removed: kind === 'tag' ? prunePhotos(sqlite) : 0 };
+}
+
+/**
+ * Löscht Fotos im Backup, die weder die laufende Datenbank noch ein Snapshot kennt.
+ * Ist auch nur ein Snapshot unlesbar, bleibt alles liegen.
+ * @param {import('better-sqlite3').Database} sqlite
+ * @param {number} [maxAge] Jüngere Kopien bleiben auf jeden Fall
+ */
+export function prunePhotos(sqlite, maxAge = 7 * 86_400_000) {
+	const photos = join(BACKUP_DIR, 'photos');
+	if (!existsSync(photos)) return 0;
+	const ids = (/** @type {import('better-sqlite3').Database} */ db) => /** @type {string[]} */ (db.prepare('SELECT id FROM photos').pluck().all());
+	const known = new Set(ids(sqlite));
+	for (const { name } of listBackups()) {
+		/** @type {import('better-sqlite3').Database | undefined} */
+		let db;
+		try {
+			db = new Database(join(BACKUP_DIR, name), { readonly: true, fileMustExist: true });
+			for (const id of ids(db)) known.add(id);
+		} catch {
+			return 0;
+		} finally {
+			db?.close();
+		}
+	}
+	let removed = 0;
+	for (const file of readdirSync(photos)) {
+		const id = /^([\da-f-]{36})(?:_t)?\.webp$/.exec(file)?.[1];
+		if (!id || known.has(id) || Date.now() - statSync(join(photos, file)).mtimeMs < maxAge) continue;
+		rmSync(join(photos, file), { force: true });
+		removed++;
+	}
+	return removed;
+}
+
+/** Platz, den Snapshots und Fotokopien belegen */
+export function backupBytes() {
+	const sizes = (/** @type {string} */ dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((f) => f.isFile()).reduce((n, f) => n + statSync(join(dir, f.name)).size, 0) : 0);
+	return sizes(BACKUP_DIR) + sizes(join(BACKUP_DIR, 'photos'));
 }
 
 /** Alle Snapshots, neuester zuerst */

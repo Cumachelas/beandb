@@ -28,7 +28,7 @@
 	const set = (key: 'gh' | 'kh', v: number | null | undefined) => (draft[key] = v == null ? null : toPpm(v, unit));
 </script>
 
-<Header title="Wasser" back="/mehr"><Btn size="sm" onclick={() => edit()}><Plus size={18} strokeWidth={3} /> Wasser</Btn></Header>
+<Header title="Wasser"><Btn size="sm" onclick={() => edit()}><Plus size={18} strokeWidth={3} /> Wasser</Btn></Header>
 <div class="grid gap-8">
 	<Chips label="Einheit" cols={3} required options={UNITS.map((u) => ({ value: u, label: u }))} bind:value={unit} />
 	{#if data.waters.length}

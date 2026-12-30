@@ -36,6 +36,20 @@
       "when": 1798589213657,
       "tag": "0004_frozen_entfernen",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1798631811369,
+      "tag": "0005_packungen_privat",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798631813702,
+      "tag": "0006_skalen_vereinheitlicht",
+      "breakpoints": true
     }
   ]
 }

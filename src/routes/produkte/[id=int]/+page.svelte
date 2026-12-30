@@ -8,7 +8,10 @@
 	import { Sticker } from '@neobr/svelte/sticker';
 	import { enhance } from '$app/forms';
 	import { advice } from '#lib/advice.ts';
-	import { originText, processText, restDays, roastForName, roastName } from '#lib/coffee.ts';
+	import { bagLeft, originText, processText, restDays, roastForName, roastName } from '#lib/coffee.ts';
+	import PackageOpen from '@lucide/svelte/icons/package-open';
+	import Scale from '@lucide/svelte/icons/scale';
+	import Store from '@lucide/svelte/icons/store';
 	import ActionForm from '#lib/components/ActionForm.svelte';
 	import BagSheet from '#lib/components/BagSheet.svelte';
 	import BrewRow from '#lib/components/BrewRow.svelte';
@@ -19,10 +22,11 @@
 	import Fresh from '#lib/components/Fresh.svelte';
 	import Gallery from '#lib/components/Gallery.svelte';
 	import Header from '#lib/components/Header.svelte';
+	import RestSheet from '#lib/components/RestSheet.svelte';
 	import RecipeRow from '#lib/components/RecipeRow.svelte';
 	import RoastScale from '#lib/components/RoastScale.svelte';
 	import Stars from '#lib/components/Stars.svelte';
-	import { beanAge, francs, isoDate, num } from '#lib/format.ts';
+	import { ago, beanAge, francs, isoDate, num } from '#lib/format.ts';
 	import type { MethodId } from '#lib/methods.ts';
 	import type { Bag } from '#lib/server/repo.ts';
 
@@ -33,23 +37,22 @@
 	const method = $derived(picked && methods.includes(picked) ? picked : methods[0]);
 	const rated = $derived(data.brews.filter((b) => b.rating));
 	const mean = $derived(rated.length ? rated.reduce((n, b) => n + b.rating!, 0) / rated.length : null);
-	const openBags = $derived(p.bags.filter((b) => !b.finishedAt));
+	// Offene zuerst, darunter die noch verschlossenen
+	const stock = $derived(p.bags.filter((b) => !b.finishedAt).sort((a, b) => Number(!!b.openedAt) - Number(!!a.openedAt)));
 	const oldBags = $derived(p.bags.filter((b) => b.finishedAt));
 
 	let sheet = $state<{ open: boolean; bag: Bag | null }>({ open: false, bag: null });
 	const edit = (bag: Bag | null) => (sheet = { open: true, bag });
+	let rest = $state<{ open: boolean; bag: Bag | null }>({ open: false, bag: null });
 
 	const facts = $derived.by(() => {
 		const rows: [string, string][] = [];
 		if (p.kind) rows.push(['Art', p.kind === 'blend' ? 'Blend' : 'Single Origin']);
 		if (p.origins.length === 1) {
 			const o = p.origins[0]!;
-			for (const [label, v] of [['Herkunft', originText(o)], ['Farm, Produzent', o.farm], ['Höhe', o.altitude && `${o.altitude} m ü. M.`], ['Varietät', o.varieties?.join(', ')], ['Aufbereitung', o.process], ['Ernte', o.harvest]] as const) if (v) rows.push([label, v]);
+			for (const [label, v] of [['Herkunft', originText(o)], ['Farm, Produzent', o.farm], ['Höhe', o.altitude && `${o.altitude} m ü. M.`], ['Varietät', o.varieties?.join(', ')], ['Aufbereitung', o.process]] as const) if (v) rows.push([label, v]);
 		}
-		if (p.arabica != null) rows.push(['Bohnen', p.arabica === 100 ? '100 % Arabica' : p.arabica === 0 ? '100 % Robusta' : `${p.arabica} % Arabica, ${100 - p.arabica} % Robusta`]);
 		if (p.decaf) rows.push(['Koffein', 'entkoffeiniert']);
-		if (p.certs.length) rows.push(['Zertifikate', p.certs.join(', ')]);
-		if (p.score != null) rows.push(['SCA-Punkte', num(p.score)]);
 		return rows;
 	});
 </script>
@@ -75,7 +78,7 @@
 			{#if p.roastFor}<div class="pointer-events-none absolute -right-1 bottom-2"><Sticker rotation={-5} variant="secondary" class="px-3 py-1 text-xl tracking-normal normal-case">{p.roastFor === 'omni' ? 'Omni: Filter + Espresso' : `Für ${roastForName(p.roastFor)}`}</Sticker></div>{/if}
 		</div>
 		<div class="flex flex-wrap items-center justify-between gap-3">
-			<a href="/hersteller/{p.roasterId}" class="text-lg font-bold underline decoration-2 underline-offset-4">{p.roaster}</a>
+			<Btn size="sm" href="/hersteller/{p.roasterId}"><Store size={18} strokeWidth={2.75} /> {p.roaster}</Btn>
 			{#if mean}<span class="flex items-center gap-2 font-bold"><Stars value={mean} size={20} /><span class="figures">{num(Math.round(mean * 10) / 10)}</span></span>{/if}
 		</div>
 		{#if p.flavors.length}<ul class="flex flex-wrap gap-2">{#each p.flavors as f (f)}<li class="rounded-full border-2 border-foreground bg-card px-3 py-1 font-semibold">{f}</li>{/each}</ul>{/if}
@@ -84,36 +87,38 @@
 
 	<section>
 		<div class="mb-3 flex items-center justify-between"><h2>Packungen</h2><Btn size="sm" onclick={() => edit(null)}><Plus size={18} strokeWidth={3} /> {p.bags.length ? 'Nachgekauft' : 'Packung'}</Btn></div>
-		{#if openBags.length}
+		{#if stock.length}
 			<ul class="grid gap-3">
-				{#each openBags as b (b.id)}
+				{#each stock as b (b.id)}
 					{const age = $derived(beanAge(b, Date.now()))}
-					{const left = $derived(b.weight ? Math.max(0, b.weight - b.used) : null)}
-					<li class="panel p-4">
+					{const left = $derived(bagLeft(b))}
+					<li class="panel p-4 {b.openedAt ? '' : 'border-dashed'}">
 						<div class="flex items-start justify-between gap-3">
 							<div>
 								<p class="text-lg font-extrabold">{b.roastDate ? `Geröstet ${isoDate(b.roastDate)}` : 'Ohne Röstdatum'}</p>
-								<p class="text-muted-foreground">{[age != null ? (age === 0 ? 'heute' : age === 1 ? '1 Tag alt' : `${age} Tage alt`) : '', b.weight ? `${num(b.weight)} g` : '', b.price != null ? francs(b.price) : '', b.frozenAt ? (b.thawedAt ? `war eingefroren bis ${isoDate(b.thawedAt)}` : `im Gefrierfach seit ${isoDate(b.frozenAt)}`) : ''].filter(Boolean).join(', ')}</p>
+								<p class="text-muted-foreground">{[age != null ? (age === 0 ? 'heute' : age === 1 ? '1 Tag alt' : `${age} Tage alt`) : '', b.weight ? `${num(b.weight)} g` : '', b.price != null ? francs(b.price) : '', b.frozenAt ? (b.thawedAt ? `war eingefroren bis ${isoDate(b.thawedAt)}` : `im Gefrierfach seit ${isoDate(b.frozenAt)}`) : '', b.openedAt ? `offen seit ${ago(b.openedAt).replace(/^vor/, '')}` : ''].filter(Boolean).join(', ')}</p>
 							</div>
-							<Fresh bag={b} roastFor={p.roastFor} roast={p.roast} />
+							<span class="flex shrink-0 flex-col items-end gap-1.5">{#if !b.openedAt}<span class="rounded-[4px] border-2 border-foreground px-2 text-sm font-bold">Zu</span>{/if}<Fresh bag={b} roastFor={p.roastFor} roast={p.roast} /></span>
 						</div>
-						{#if left != null && b.weight}
+						{#if b.openedAt && left != null && b.weight}
 							<div class="mt-3 h-4 overflow-hidden rounded-full border-2 border-foreground"><div class="h-full bg-foreground" style="width: {(left / b.weight) * 100}%"></div></div>
 							<p class="figures mt-1.5 text-sm font-semibold">{left < 1 ? 'Rechnerisch leer' : `noch ${num(Math.round(left))} g`}{left >= 1 && b.brewCount && b.used ? `, reicht für etwa ${Math.floor(left / (b.used / b.brewCount))} Brühungen` : ''}</p>
 						{/if}
 						<div class="mt-3 flex flex-wrap gap-2">
+							{#if b.openedAt}
+								<Btn size="sm" onclick={() => (rest = { open: true, bag: b })}><Scale size={17} strokeWidth={2.75} /> Restmenge</Btn>
+								<ActionForm action="?/leer" class="" done="Als leer markiert"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="leer" value="1" /><Btn size="sm" type="submit">Ist leer</Btn></ActionForm>
+							{:else}<ActionForm action="?/oeffnen" class="" done="Geöffnet"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="auf" value="1" /><Btn size="sm" variant="secondary" type="submit"><PackageOpen size={17} strokeWidth={2.75} /> Öffnen</Btn></ActionForm>{/if}
 							{#if !b.thawedAt}<ActionForm action="?/gefrieren" class="" done={b.frozenAt ? 'Aufgetaut' : 'Eingefroren'}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="rein" value={b.frozenAt ? '0' : '1'} /><Btn size="sm" type="submit"><Snowflake size={17} strokeWidth={2.75} /> {b.frozenAt ? 'Auftauen' : 'Einfrieren'}</Btn></ActionForm>{/if}
-							<form method="POST" action="?/leer" {@attach enhance()}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="leer" value="1" /><Btn size="sm" type="submit">Ist leer</Btn></form>
-							<Btn size="sm" variant="ghost" onclick={() => edit(b)}>Bearbeiten</Btn>
+							<Btn size="sm" onclick={() => edit(b)}>Bearbeiten</Btn>
 						</div>
 					</li>
 				{/each}
 			</ul>
-		{:else}<p class="text-muted-foreground">Keine offen. Mit Röstdatum und Inhalt siehst du, wie frisch er ist und wie viel bleibt.</p>{/if}
+		{:else}<p class="text-muted-foreground">Keine da. Mit Röstdatum und Inhalt siehst du, wie frisch er ist und wie viel bleibt.</p>{/if}
 		{#if oldBags.length}
-			<details class="mt-3"><summary class="inline-flex min-h-11 items-center font-semibold text-leaf underline decoration-2 underline-offset-4">{oldBags.length} leere</summary>
-				<ul class="panel rows">{#each oldBags as b (b.id)}<li><button type="button" class="flex w-full justify-between gap-3 px-4 py-3 text-left" onclick={() => edit(b)}><span class="font-semibold">{b.roastDate ? `Geröstet ${isoDate(b.roastDate)}` : 'Ohne Röstdatum'}</span><span class="figures text-muted-foreground">{b.brewCount} {b.brewCount === 1 ? 'Brühung' : 'Brühungen'}</span></button></li>{/each}</ul>
-			</details>
+			<h3 class="mt-5 mb-2">Leer</h3>
+			<ul class="panel rows">{#each oldBags as b (b.id)}<li><button type="button" class="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-2 text-left active:bg-muted" onclick={() => edit(b)}><span class="font-semibold">{b.roastDate ? `Geröstet ${isoDate(b.roastDate)}` : 'Ohne Röstdatum'}</span><span class="figures text-muted-foreground">{b.brewCount} {b.brewCount === 1 ? 'Brühung' : 'Brühungen'}</span></button></li>{/each}</ul>
 		{/if}
 	</section>
 
@@ -144,9 +149,8 @@
 		<section><h2 class="mb-3">Rezepte dafür</h2><div class="panel rows overflow-hidden">{#each data.recipes as r (r.id)}<RecipeRow recipe={r} href="/rezepte/{r.id}" />{/each}</div></section>
 	{/if}
 	{#if data.brews.length}
-		<section><div class="mb-3 flex items-baseline justify-between"><h2>Deine Brühungen</h2><span class="figures font-bold text-muted-foreground">{data.brews.length}</span></div>
+		<section><div class="mb-3 flex items-center justify-between"><h2>Deine Brühungen</h2>{#if data.brews.length > 5}<Btn size="sm" href="/bruehungen?produkt={p.id}&wer=meine">Alle {data.brews.length}</Btn>{/if}</div>
 			<div class="panel rows overflow-hidden">{#each data.brews.slice(0, 5) as b (b.id)}<BrewRow brew={b} />{/each}</div>
-			{#if data.brews.length > 5}<a href="/bruehungen?produkt={p.id}" class="mt-2 inline-flex min-h-11 items-center font-semibold text-leaf underline decoration-2 underline-offset-4">Alle {data.brews.length} ansehen</a>{/if}
 		</section>
 	{/if}
 	{#if data.shared.length}
@@ -160,3 +164,4 @@
 </div>
 
 <BagSheet bind:open={sheet.open} bag={sheet.bag} last={p.bags[0]} ready={restDays(p.roastFor, p.roast)} />
+<RestSheet bind:open={rest.open} bag={rest.bag} />

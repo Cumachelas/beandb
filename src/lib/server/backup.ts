@@ -1,6 +1,6 @@
-import { backupDue, listBackups, runBackup } from '../../../scripts/backup-run.js';
+import { backupBytes, backupDue, listBackups, prunePhotos, runBackup } from '../../../scripts/backup-run.js';
 import { sqlite } from './db.ts';
-import { cleanupPhotos } from './photos.ts';
+import { cleanupPhotos, freeBytes, photoBytes, photoLimit } from './photos.ts';
 
 let failed: { at: number; message: string } | null = null;
 
@@ -21,6 +21,16 @@ export async function nightly() {
 	if (await run('tag')) await cleanupPhotos().catch((e) => console.error('Fotos nicht aufgeräumt:', e));
 }
 export const backupNow = () => run('hand');
+
+/** Sofort aufräumen. Ein Tag Abstand, damit niemandem beim Ausfüllen ein Foto verschwindet. */
+export async function tidy() {
+	const day = 86_400_000;
+	return (await cleanupPhotos(day)) + prunePhotos(sqlite, day);
+}
+export async function storage() {
+	const free = await freeBytes();
+	return { photos: photoBytes(), limit: photoLimit(), backups: backupBytes(), free: Number.isFinite(free) ? free : null };
+}
 
 /** Älter als anderthalb Tage heisst: Ein Tagesbackup ist ausgefallen */
 export function backupStatus(now = Date.now()) {

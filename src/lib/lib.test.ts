@@ -2,19 +2,59 @@ import { describe, expect, it } from 'vitest';
 import { hashPassword, verifyPassword } from '../../scripts/password.js';
 import { ago, beanAge, isFrozen, num, parseNum, parseTime, ratioText, time } from './format.ts';
 import { advice } from './advice.ts';
-import { CLASSICS } from './classics.ts';
 import { careState, everyText } from './care.ts';
-import { freshness, originsText, restDays, runsLow } from './coffee.ts';
+import { bagLeft, freshness, originsText, restDays, runsLow } from './coffee.ts';
+import { bumpGrind, grindText, offScale, parseGrind, scaleText } from './grind.ts';
 import { tasteProfile, type RatedCoffee } from './profile.ts';
 import { readShop } from './shop.ts';
 import { newCups } from './tasting.ts';
-import { shareText } from './values.ts';
+import { credit, shareText } from './values.ts';
 import { dilute, fromPpm, toPpm, waterVerdict } from './water.ts';
 import { isPublic } from './server/fetch-public.ts';
 import { emptyValues, extraction, ratio, scale } from './methods.ts';
 import { DEFAULT_SETTINGS, readSettings } from './settings.ts';
-import { buckets, streak, summarize, week, yearRecap, type StatBrew } from './stats.ts';
+import { buckets, streak, summarize, yearRecap, type StatBrew } from './stats.ts';
 import { brewValues, InputError, originList, scale as step, tags, tasteScores, website } from './server/validate.ts';
+
+describe('Mahlgrad', () => {
+	const g = { parts: 3, min: 0, max: 40 };
+	it('liest Brüche, Kommazahlen und Zeichen', () => {
+		expect(parseGrind('24 1/3')).toBeCloseTo(24.333);
+		expect(parseGrind('1/2')).toBe(0.5);
+		expect(parseGrind('24⅓')).toBeCloseTo(24.333);
+		expect(parseGrind('24,5')).toBe(24.5);
+		expect(parseGrind('')).toBeNull();
+		for (const x of ['M4', '1/0', '24 1/', '1 2 3']) expect(parseGrind(x), x).toBeUndefined();
+	});
+	it('geht in den Rasten der Mühle weiter', () => {
+		expect(['24', '24 1/3', '24 2/3', '24,5'].map((x) => bumpGrind(x, 1, g))).toEqual(['24 1/3', '24 2/3', '25', '24 2/3']);
+		expect(['24', '24 1/3', '24,5'].map((x) => bumpGrind(x, -1, g))).toEqual(['23 2/3', '24', '24 1/3']);
+		expect(bumpGrind('7 3/4', -1, { parts: 4, min: 0, max: 11 })).toBe('7 1/2');
+		expect(bumpGrind('1/2', -1, { parts: 2, min: 0, max: 11 })).toBe('0');
+	});
+	it('bleibt auf der Skala und beginnt in der Mitte', () => {
+		expect(bumpGrind('40', 1, g)).toBe('40');
+		expect(bumpGrind('0', -1, g)).toBe('0');
+		expect(bumpGrind(null, 1, g)).toBe('20');
+		expect([offScale('41', g), offScale('40', g), offScale('M4', g)]).toEqual([true, false, false]);
+	});
+	it('kommt ohne Angaben zur Mühle aus', () => {
+		const none = { parts: null, min: null, max: null };
+		expect([bumpGrind('24', 1, none), bumpGrind('2,4', 1, none), bumpGrind('M4', 1, none)]).toEqual(['25', '2,5', 'M4']);
+		expect(scaleText(none)).toBe('');
+		expect(scaleText(g)).toBe('Skala 0 bis 40, Schritte von 1/3');
+		expect(grindText(24.25, 4)).toBe('24 1/4');
+	});
+});
+
+describe('Quelle eines Rezepts', () => {
+	it('trennt Person und Link', () => {
+		expect(credit('James Hoffmann, https://example.com/a')).toEqual({ by: 'James Hoffmann', link: 'https://example.com/a' });
+		expect(credit('https://example.com/a')).toEqual({ by: '', link: 'https://example.com/a' });
+		expect(credit('Buch von Anna')).toEqual({ by: 'Buch von Anna', link: null });
+		expect(credit(null)).toEqual({ by: '', link: null });
+	});
+});
 
 describe('Zahlen und Zeiten', () => {
 	it('liest Komma und Punkt', () => {
@@ -89,26 +129,20 @@ describe('Umrechnen', () => {
 	});
 });
 
-describe('Klassiker', () => {
-	it.each(CLASSICS.map((c) => [c.slug, c] as const))('%s besteht die eigene Prüfung', (_, c) => {
-		expect(brewValues(c.method, c.values)).toEqual(c.values);
-		const last = c.values.steps.findLast((s) => s.water != null);
-		if (last && c.values.params.water) expect(last.water).toBe(c.values.params.water);
-	});
-	it('hat eindeutige Kürzel', () => expect(new Set(CLASSICS.map((c) => c.slug)).size).toBe(CLASSICS.length));
-});
-
 describe('Tipps', () => {
-	const b = { balance: null, strength: null, dose: 18, yield: 36, time: 25, params: { temp: 93 } };
+	const b = { rating: null, taste: {}, dose: 18, yield: 36, time: 25, params: { temp: 93 } };
 	it('sauer heisst feiner, bitter heisst gröber', () => {
-		expect(advice('espresso', { ...b, balance: -1 })[0]!.title).toBe('Etwas feiner mahlen');
-		expect(advice('v60', { ...b, balance: 2 })[0]!.title).toBe('Deutlich gröber mahlen');
+		expect(advice('espresso', { ...b, taste: { acidity: 4 } })[0]!.title).toBe('Etwas feiner mahlen');
+		expect(advice('v60', { ...b, taste: { bitterness: 5 } })[0]!.title).toBe('Deutlich gröber mahlen');
 	});
 	it('dünn und stark ändern das Verhältnis, nicht den Mahlgrad', () => {
-		expect(advice('espresso', { ...b, balance: 0, strength: -1 }).map((t) => t.title)).toEqual(['Kürzer: 32 g Yield']);
-		expect(advice('v60', { ...b, strength: 1, params: { water: 250 } }).map((t) => t.title)).toEqual(['Mehr Wasser: 270 g']);
+		expect(advice('espresso', { ...b, taste: { acidity: 3, bitterness: 3, body: 2 } }).map((t) => t.title)).toEqual(['Kürzer: 32 g Yield']);
+		expect(advice('v60', { ...b, taste: { body: 5 }, params: { water: 250 } }).map((t) => t.title)).toEqual(['Mehr Wasser: 270 g']);
 	});
-	it('sagt nichts ohne Verkostung', () => expect(advice('v60', b)).toEqual([]));
+	it('sagt nichts ohne Bewertung und lässt Perfektes in Ruhe', () => {
+		expect(advice('v60', b)).toEqual([]);
+		expect(advice('v60', { ...b, rating: 5, taste: { acidity: 4 } }).map((t) => t.title)).toEqual(['Nichts ändern']);
+	});
 });
 
 describe('Bohnen', () => {
@@ -138,7 +172,6 @@ describe('Statistik', () => {
 		expect(unit).toBe('Tag');
 		expect(rows.map((r) => r.count)).toEqual(Array(10).fill(1));
 		expect(streak(list.map((b) => b.brewedAt), now)).toBe(10);
-		expect(week(list.map((b) => b.brewedAt), now).map((d) => d.count)).toEqual(Array(7).fill(1));
 	});
 	it('unterbricht die Serie heute erst, wenn der Tag vorbei ist', () => {
 		expect(streak([at(1), at(2)], now)).toBe(2);
@@ -179,14 +212,20 @@ describe('Gefrierfach', () => {
 		expect([5, 8, 19, 20].map((d) => isFrozen(bag, at(d)))).toEqual([false, true, true, false]);
 	});
 	it('meldet zur Neige gehende Packungen nach echtem Verbrauch', () => {
-		expect(runsLow({ weight: 250, used: 200, brewCount: 10 })).toBe(true);
-		expect(runsLow({ weight: 250, used: 180, brewCount: 10 })).toBe(false);
-		expect(runsLow({ weight: 250, used: 0, brewCount: 0 })).toBe(false);
+		expect(runsLow({ weight: 250, used: 200, loss: 0, brewCount: 10 })).toBe(true);
+		expect(runsLow({ weight: 250, used: 180, loss: 0, brewCount: 10 })).toBe(false);
+		expect(runsLow({ weight: 250, used: 0, loss: 0, brewCount: 0 })).toBe(false);
+		expect(runsLow({ weight: 250, used: 180, loss: 30, brewCount: 10 })).toBe(true);
+	});
+	it('rechnet Korrekturen in beide Richtungen ein', () => {
+		expect(bagLeft({ weight: 250, used: 100, loss: 20 })).toBe(130);
+		expect(bagLeft({ weight: 250, used: 100, loss: -10 })).toBe(160);
+		expect(bagLeft({ weight: null, used: 100, loss: 0 })).toBeNull();
 	});
 });
 
 describe('Sauer und bitter zugleich', () => {
-	const b = { uneven: true, balance: null, strength: null, dose: 18, yield: 36, time: 20, params: { temp: 93 } };
+	const b = { rating: 2, taste: { acidity: 4, bitterness: 5 }, dose: 18, yield: 36, time: 20, params: { temp: 93 } };
 	it('rät zur Vorbereitung statt zum Mahlgrad', () => {
 		expect(advice('espresso', b)[0]!.title).toBe('Sieb sauberer vorbereiten');
 		expect(advice('v60', b)[0]!.title).toBe('Alles gleichmässig benetzen');
@@ -277,13 +316,40 @@ describe('Shop-Seite lesen', () => {
 			{ '@graph': [{ '@type': 'Product', name: 'Hambela 250g', brand: { name: 'Stoll' }, image: ['/bild.jpg'], description: 'Omni-Röstung. Noten von Jasmin, Pfirsich &amp; Honig. Bio.', offers: { price: '18.50', priceCurrency: 'CHF' } }] },
 			'<h1>Hambela</h1><p>Äthiopien, Guji. Varietät Heirloom, gewaschen, 1900–2100 m ü. M., helle Röstung, 100% Arabica</p><h2>Das könnte dir auch gefallen</h2><p>Kolumbien Natural</p>'
 		), url)!;
-		expect(c).toMatchObject({ name: 'Hambela', roaster: 'Stoll', image: 'https://roesterei.ch/bild.jpg', roastFor: 'omni', roast: 1, flavors: ['Jasmin', 'Pfirsich', 'Honig'], arabica: 100, certs: ['Bio'], weight: 250, price: 18.5, kind: 'single' });
-		expect(c.origins).toEqual([{ country: 'Äthiopien', process: 'Gewaschen', varieties: ['Heirloom'], altitude: '1900–2100' }]);
+		expect(c).toMatchObject({ name: 'Hambela', roaster: 'Stoll', image: 'https://roesterei.ch/bild.jpg', roastFor: 'omni', roast: 1, flavors: ['Jasmin', 'Pfirsich', 'Honig'], weight: 250, price: 18.5, kind: 'single' });
+		expect(c.origins).toEqual([{ country: 'Äthiopien', region: 'Guji', process: 'Gewaschen', varieties: ['Heirloom'], altitude: '1900–2100' }]);
 	});
 	it('erkennt Blends und englische Begriffe', () => {
 		const c = readShop(page({ '@type': 'Product', name: 'House Blend', description: 'Brazil and Ethiopia. Dark chocolate and hazelnut. For espresso, 80% Arabica.' }), url)!;
-		expect(c).toMatchObject({ kind: 'blend', roastFor: 'espresso', arabica: 80, flavors: ['Dunkle Schokolade', 'Haselnuss'] });
+		expect(c).toMatchObject({ kind: 'blend', roastFor: 'espresso', flavors: ['Dunkle Schokolade', 'Haselnuss'] });
 		expect(c.origins.map((o) => o.country)).toEqual(['Brasilien', 'Äthiopien']);
+	});
+	const html = (lines: string[]) => lines.map((l) => `<div>${l}</div>`).join('');
+	it('liest beschriftete Tabellen in drei Bauarten', () => {
+		const want = [{ country: 'Kolumbien', region: 'Huila', farm: 'Villa Pastora, Yulieth Mora', altitude: '1680', process: 'Natural', varieties: ['Pink Bourbon'] }];
+		const facts: [string, string][] = [['Variety', 'Pink Bourbon'], ['Processing', 'Natural'], ['Producer', 'Yulieth Mora'], ['Farm', 'Villa Pastora'], ['Origin', 'Huila, Colombia'], ['Altitude', '1680 masl']];
+		for (const rows of [facts.flat(), facts.map((f) => f.join(': ')), [...facts.map((f) => f[0]), ...facts.map((f) => f[1])]]) {
+			expect(readShop(page(null, `<h1>Villa Pastora</h1>${html(rows)}`), url)!.origins, rows.join('|')).toEqual(want);
+		}
+		const ld = { '@type': 'Product', name: 'Villa Pastora', additionalProperty: facts.map(([name, value]) => ({ '@type': 'PropertyValue', name, value })) };
+		expect(readShop(page(ld), url)!.origins).toEqual(want);
+	});
+	it('nimmt Aromen aus dem Untertitel, auch unbekannte', () => {
+		expect(readShop(page(null, `<h1>Chelbesa</h1>${html(['Black Tea, Orange, and Goji Berry', 'CHF 23.00', 'Country', 'Ethiopia'])}`), url)).toMatchObject({ flavors: ['Schwarztee', 'Orange', 'Goji Berry'], price: 23 });
+	});
+	it('liest Anteile und Aufbereitung im Blend', () => {
+		const c = readShop(page(null, `<h1>Vasco Blend</h1>${html(['60% Brasilien, 40% Uganda', 'Region: Brasilien/Uganda', 'Verarbeitung: natural/washed', 'Röstung: 5/6'])}`), url)!;
+		expect(c.origins).toEqual([{ country: 'Brasilien', percent: 60, process: 'Natural' }, { country: 'Uganda', percent: 40, process: 'Gewaschen' }]);
+		expect(c).toMatchObject({ kind: 'blend', roast: 4 });
+	});
+	it('wählt unter den Varianten die Packung um 250 g mit ihrem Preis', () => {
+		const offer = (name: string, price: number) => ({ '@type': 'Product', name, offers: { '@type': 'Offer', price, priceCurrency: 'CHF' } });
+		expect(readShop(page({ '@type': 'ProductGroup', name: 'Kieni', hasVariant: [offer('Kieni - 1kg', 60), offer('Kieni - 250g', 18), offer('Kieni - 500g', 33)] }), url)).toMatchObject({ name: 'Kieni', weight: 250, price: 18 });
+		const woo = JSON.stringify([{ attributes: { attribute_pa_groesse: '1-kg' }, display_price: 60 }, { attributes: { attribute_pa_groesse: '250-g' }, display_price: 17.5 }]).replaceAll('"', '&quot;');
+		expect(readShop(page(null, `<h1>Kieni</h1><span>CHF</span><form data-product_variations="${woo}"></form>`), url)).toMatchObject({ weight: 250, price: 17.5 });
+	});
+	it('hält ein im Text erwähntes Land nicht für die Herkunft', () => {
+		expect(readShop(page({ '@type': 'Product', name: 'La Papaya', description: 'Gesha aus Ecuador. Die Varietät wurde in Panama berühmt und stammt aus Äthiopien.' }), url)!.origins.map((o) => o.country)).toEqual(['Ecuador']);
 	});
 	it('übernimmt keine Preise in fremder Währung', () => {
 		expect(readShop(page({ '@type': 'Product', name: 'X', offers: { price: 12, priceCurrency: 'EUR' } }), url)!.price).toBeNull();

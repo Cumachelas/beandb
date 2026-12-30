@@ -46,18 +46,24 @@ describe('Zähler in Unterabfragen', () => {
 		expect(repo.listRoasters().map((r) => [r.name, r.products])).toEqual([['Stoll', 2], ['Zuerst', 0]]);
 		expect(repo.listGrinders().map((g) => [g.name, g.used])).toEqual([['C40', 4], ['Leer', 0]]);
 		expect(repo.listBrewers().map((g) => [g.name, g.used])).toEqual([['Hario', 3]]);
-		expect(repo.listRecipes()[0]).toMatchObject({ used: 3, rating: 4 });
+		expect(repo.listRecipes().find((r) => r.name === 'Standard')).toMatchObject({ used: 3, rating: 4 });
 		expect(accounts.listUsers().map((u) => [u.name, u.brews])).toEqual([['anna', 3], ['ben', 1]]);
 		expect(repo.listProducts(ben).map((p) => [p.name, p.brews])).toEqual(expect.arrayContaining([['Hambela', 0], ['Kieni', 1]]));
 	});
 });
 
 describe('Wer sieht was', () => {
-	it('fremde Brühungen erst nach dem Teilen, ändern nie', async () => {
-		const id = repo.listBrews(ben)[0]!.id;
-		expect(repo.getBrew(id, anna)).toBeUndefined();
-		expect(repo.listSharedBrews(anna)).toEqual([]);
-		accounts.saveSettings(ben, { share: true });
+	it('fremde Brühungen ausser privaten, ändern nie', async () => {
+		const secret = await repo.saveBrew(ben, 'v60', v60({ productId: kieni, private: true }));
+		expect(repo.getBrew(secret, anna)).toBeUndefined();
+		expect(repo.getBrew(secret, ben)).toMatchObject({ private: true, mine: true });
+		const id = repo.listBrews(ben).find((b) => !b.private)!.id;
+		expect(repo.listSharedBrews(anna).map((b) => b.id)).toEqual([id]);
+		expect(repo.listAllBrews(anna)).toHaveLength(4);
+		expect(repo.countPrivate(ben)).toBe(1);
+		repo.publishBrews(ben);
+		expect(repo.listSharedBrews(anna)).toHaveLength(2);
+		await repo.deleteBrew(ben, secret);
 		expect(repo.getBrew(id, anna)).toMatchObject({ mine: false, by: 'ben' });
 		expect(repo.getOwnBrew(id, anna)).toBeUndefined();
 		repo.rateBrew(anna, id, 1);
@@ -74,7 +80,7 @@ describe('Wer sieht was', () => {
 describe('Brühen', () => {
 	it('füllt mit den letzten Werten vor, gemessene Zeit nur als Ziel', () => {
 		const p = repo.prefill(anna, hambela, 'v60');
-		expect(p).toMatchObject({ source: 'letzte', target: { time: 180 }, bagId: repo.listBags(hambela)[0]!.id });
+		expect(p).toMatchObject({ source: 'letzte', target: 180, bagId: repo.listBags(hambela)[0]!.id });
 		expect(p.values).toMatchObject({ dose: 15, time: null, params: { water: 250 } });
 	});
 	it('speichert denselben Entwurf nur einmal', async () => {
@@ -86,18 +92,77 @@ describe('Brühen', () => {
 		expect(repo.getBrew(id, anna)!.bagId).toBeNull();
 	});
 	it('behält die Brühung, wenn Packung oder Rezept verschwinden', async () => {
-		const id = await repo.saveBrew(anna, 'v60', v60({ productId: kieni, newBag: { weight: 200 }, recipeId: repo.listRecipes()[0]!.id }));
+		const id = await repo.saveBrew(anna, 'v60', v60({ productId: kieni, newBag: { weight: 200 }, recipeId: repo.listRecipes().find((r) => r.name === 'Standard')!.id }));
 		repo.deleteBag(repo.getBrew(id, anna)!.bagId!);
-		repo.deleteRecipe(repo.listRecipes()[0]!.id);
+		repo.deleteRecipe(repo.getBrew(id, anna)!.recipeId!);
 		expect(repo.getBrew(id, anna)).toMatchObject({ bagId: null, recipeId: null });
 	});
 });
 
-describe('Suche', () => {
-	it('findet nach Land, Aroma und mehreren Wörtern', () => {
-		expect(repo.search(anna, 'äthiopien jasmin')!.products.map((p) => p.name)).toEqual(['Hambela']);
-		expect(repo.search(anna, '100%_')!.brews).toEqual([]);
-		expect(repo.search(anna, '  ')).toBeNull();
+describe('Suche in den Brühungen', () => {
+	it('findet Kaffee, Aroma und Notiz, Platzhalter gelten wörtlich', async () => {
+		const id = await repo.saveBrew(anna, 'v60', v60({ productId: kieni, flavors: ['Rhabarber'], notes: 'Sonntag' }));
+		for (const q of ['rhabarber', 'sonntag']) expect(repo.listBrews(anna, { q }).map((b) => b.id)).toEqual([id]);
+		expect(repo.listBrews(anna, { q: '100%_' })).toEqual([]);
+		await repo.deleteBrew(anna, id);
+	});
+});
+
+describe('Mitgelieferte Rezepte', () => {
+	it('sind normale Einträge und lassen sich löschen', () => {
+		const list = repo.listRecipes();
+		expect(list).toHaveLength(8);
+		for (const { id } of list) {
+			const r = repo.getRecipe(id)!;
+			// Jedes besteht dieselbe Prüfung wie ein eigenes und kommt unverändert wieder heraus
+			repo.saveRecipe(anna, r.method, { ...r, values: repo.pickValues(r) }, id);
+			expect(repo.pickValues(repo.getRecipe(id)!), r.name).toEqual(repo.pickValues(r));
+			const last = r.steps.findLast((s) => s.water != null);
+			if (last) expect(last.water, r.name).toBe(r.params.water);
+		}
+		repo.deleteRecipe(list[0]!.id);
+		expect(repo.listRecipes()).toHaveLength(7);
+	});
+});
+
+describe('Packung öffnen und nachwiegen', () => {
+	it('ist zuerst zu, die erste Brühung öffnet sie', async () => {
+		repo.saveBag(kieni, { weight: 250 });
+		const bag = () => repo.listBags(kieni).find((b) => b.weight === 250)!;
+		expect(bag().openedAt).toBeNull();
+		repo.openBag(bag().id);
+		repo.closeBag(bag().id);
+		expect(bag().openedAt).toBeNull();
+		const at = Date.now() - 3_600_000;
+		const brew = await repo.saveBrew(anna, 'v60', v60({ productId: kieni, bagId: bag().id, brewedAt: at }));
+		expect(bag().openedAt).toBe(at);
+		expect(() => repo.closeBag(bag().id)).toThrow('schon gebrüht');
+
+		// 250 g drin, 15 verbraucht, die Waage zeigt 200
+		repo.correctBag(bag().id, 200);
+		expect(bag()).toMatchObject({ weight: 250, loss: 35 });
+		expect(() => repo.correctBag(bag().id, 300)).toThrow('nur 250 g');
+		expect(() => repo.correctBag(bag().id, null)).toThrow('noch drin');
+		repo.correctBag(bag().id, 240);
+		expect(bag().loss).toBe(-5);
+		await repo.deleteBrew(anna, brew);
+		repo.deleteBag(bag().id);
+	});
+	it('kennt danach den Inhalt, auch wenn er nie erfasst wurde', () => {
+		repo.saveBag(kieni, { notes: 'ohne Angabe' });
+		const bag = () => repo.listBags(kieni).find((b) => b.notes === 'ohne Angabe')!;
+		repo.correctBag(bag().id, 120);
+		expect(bag()).toMatchObject({ weight: 120, loss: 0 });
+		repo.deleteBag(bag().id);
+	});
+});
+
+describe('Mühlen', () => {
+	it('prüfen Schrittweite und Skala', () => {
+		repo.saveGrinder({ name: 'Niche', parts: 4, min: 0, max: 50 });
+		expect(repo.listGrinders().find((g) => g.name === 'Niche')).toMatchObject({ parts: 4, min: 0, max: 50 });
+		expect(() => repo.saveGrinder({ name: 'X', min: 40, max: 10 })).toThrow('kleineren zum grösseren');
+		repo.deleteGrinder(repo.listGrinders().find((g) => g.name === 'Niche')!.id);
 	});
 });
 
@@ -117,14 +182,6 @@ describe('Einfrieren', () => {
 	it('lehnt unmögliche Daten ab', () => {
 		expect(() => repo.saveBag(hambela, { roastDate: '2026-01-10', frozenAt: '2026-01-01' })).toThrow('vor dem Rösten');
 		expect(() => repo.saveBag(hambela, { frozenAt: '2026-01-10', thawedAt: '2026-01-01' })).toThrow('vor dem Einfrieren');
-	});
-});
-
-describe('Balance', () => {
-	it('speichert „beides“ statt sauer oder bitter', async () => {
-		const id = await repo.saveBrew(anna, 'v60', v60({ productId: hambela, uneven: true, balance: 2 }));
-		expect(repo.getBrew(id, anna)).toMatchObject({ uneven: true, balance: null });
-		await repo.deleteBrew(anna, id);
 	});
 });
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Plus from '@lucide/svelte/icons/plus';
 	import X from '@lucide/svelte/icons/x';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -10,7 +11,7 @@
 	import { METHOD_LIST } from '#lib/methods.ts';
 
 	let { data } = $props();
-	const filtered = $derived(!!(data.filter.q || data.filter.method || data.filter.rating || data.product));
+	const filtered = $derived(!!(data.filter.q || data.filter.method || data.filter.rating || data.product || data.filter.mine));
 	const groups = $derived.by(() => {
 		const out: { label: string; list: typeof data.brews }[] = [];
 		for (const b of data.brews) {
@@ -30,10 +31,11 @@
 	let wait: ReturnType<typeof setTimeout>;
 </script>
 
-<Header title="Brühungen" back="/" />
+<Header title="Brühungen"><Btn variant="secondary" href="/bruehen"><Plus size={20} strokeWidth={3} /> Neu</Btn></Header>
 {#if data.brews.length || filtered}
 	<div class="mb-6 grid gap-2">
-		<input type="search" class="field" aria-label="Brühungen durchsuchen" placeholder="Kaffee, Hersteller, Notiz …" value={data.filter.q} oninput={(e) => { const v = e.currentTarget.value; clearTimeout(wait); wait = setTimeout(() => set('q', v.trim()), 250); }} />
+		{#if data.others}<div class="grid grid-cols-2 gap-2" role="group" aria-label="Wessen Brühungen"><button type="button" class="chip" aria-pressed={!data.filter.mine} onclick={() => set('wer', '')}>Von allen</button><button type="button" class="chip" aria-pressed={data.filter.mine} onclick={() => set('wer', 'meine')}>Nur meine</button></div>{/if}
+		<input type="search" class="field" aria-label="Brühungen durchsuchen" placeholder="Kaffee, Hersteller, Aroma, Notiz …" value={data.filter.q} oninput={(e) => { const v = e.currentTarget.value; clearTimeout(wait); wait = setTimeout(() => set('q', v.trim()), 250); }} />
 		<div class="grid grid-cols-2 gap-2">
 			<select class="field font-semibold" aria-label="Methode" value={data.filter.method} onchange={(e) => set('methode', e.currentTarget.value)}><option value="">Alle Methoden</option>{#each METHOD_LIST as m (m.id)}<option value={m.id}>{m.name}</option>{/each}</select>
 			<select class="field font-semibold" aria-label="Bewertung" value={String(data.filter.rating)} onchange={(e) => set('sterne', e.currentTarget.value === '0' ? '' : e.currentTarget.value)}><option value="0">Jede Note</option>{#each [3, 4, 5] as n (n)}<option value={String(n)}>{n === 5 ? '5 Sterne' : `Ab ${n} Sternen`}</option>{/each}</select>
@@ -43,7 +45,7 @@
 {/if}
 {#if groups.length}
 	<div class="grid gap-6">
-		{#each groups as g (g.label)}<section><h2 class="mb-2 text-base!">{g.label}</h2><div class="panel rows overflow-hidden">{#each g.list as b (b.id)}<BrewRow brew={b} showProduct showTime />{/each}</div></section>{/each}
+		{#each groups as g (g.label)}<section><h2 class="mb-2 text-base!">{g.label}</h2><div class="panel rows overflow-hidden">{#each g.list as b (b.id)}<BrewRow brew={b} showProduct showTime showBy={b.userId !== data.userId} />{/each}</div></section>{/each}
 		{#if data.more}<Btn onclick={() => set('seiten', String(data.pages + 1))}>Ältere laden</Btn>{/if}
 	</div>
 {:else if filtered}

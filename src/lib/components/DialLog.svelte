@@ -1,6 +1,6 @@
 <!-- Verlauf beim Einstellen: was wurde geändert, wie hat es geschmeckt -->
 <script lang="ts">
-	import { balanceText, type Tip } from '#lib/advice.ts';
+	import { tasteText, type Tip } from '#lib/advice.ts';
 	import { num, shortDate, time } from '#lib/format.ts';
 	import { METHODS, type MethodId } from '#lib/methods.ts';
 	import type { BrewItem } from '#lib/server/repo.ts';
@@ -35,12 +35,12 @@
 				<tbody>
 					{#each rows as b, i (b.id)}
 						<tr class="border-t-2 border-border first:border-t-0">
-							<td class="py-2.5 pr-2.5 pl-3.5"><a href="/bruehungen/{b.id}" class="font-semibold underline decoration-2 underline-offset-4">{shortDate(b.brewedAt)}</a></td>
+							<td class="py-2.5 pr-2.5 pl-3.5"><a href="/bruehungen/{b.id}" class="chip min-h-10 px-2.5">{shortDate(b.brewedAt)}</a></td>
 							<td class="px-2.5 {changed(i, (x) => x.grind) ? 'font-black text-cherry' : ''}">{b.grind ?? '–'}</td>
 							<td class="px-2.5 {changed(i, (x) => x.dose) ? 'font-black text-cherry' : ''}">{num(b.dose) || '–'}</td>
 							<td class="px-2.5 {changed(i, out) ? 'font-black text-cherry' : ''}">{num(out(b)) || '–'}</td>
 							<td class="px-2.5">{time(b.time) || '–'}</td>
-							<td class="px-2.5">{[b.uneven ? 'beides' : balanceText(b.balance)?.toLowerCase(), b.rating ? `${b.rating}★` : ''].filter(Boolean).join(' ') || '–'}</td>
+							<td class="px-2.5">{[tasteText(b.taste), b.rating ? `${b.rating}★` : ''].filter(Boolean).join(' ') || '–'}</td>
 						</tr>
 					{/each}
 				</tbody>

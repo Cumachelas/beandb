@@ -2,9 +2,10 @@
 <script lang="ts">
 	import Plus from '@lucide/svelte/icons/plus';
 	import X from '@lucide/svelte/icons/x';
+	import Btn from './Btn.svelte';
 
-	interface Props { value: string[]; label: string; options: string[]; groups?: { group: string; items: string[] }[]; placeholder?: string; max?: number }
-	let { value = $bindable(), label, options, groups, placeholder = 'Suchen oder eintippen', max = 20 }: Props = $props();
+	interface Props { value: string[]; label: string; options: string[]; groups?: { group: string; items: string[] }[]; placeholder?: string; max?: number; /** Naheliegende Begriffe, immer sichtbar */ suggest?: string[] }
+	let { value = $bindable(), label, options, groups, placeholder = 'Suchen oder eintippen', max = 20, suggest = [] }: Props = $props();
 
 	const id = $props.id();
 	let q = $state('');
@@ -37,6 +38,9 @@
 		{/each}
 		<input {id} class="min-h-9 min-w-32 flex-1 bg-transparent px-2 outline-none" bind:value={q} placeholder={value.length ? '' : placeholder} maxlength="60" autocomplete="off" enterkeyhint="done" onkeydown={key} />
 	</div>
+	{#if !term && suggest.some((s) => !has(s))}
+		<div class="mt-2 flex flex-wrap gap-2">{#each suggest.filter((s) => !has(s)) as o (o)}<button type="button" class="chip" onclick={() => toggle(o)}><Plus size={16} strokeWidth={3} />{o}</button>{/each}</div>
+	{/if}
 	{#if hits.length || fresh}
 		<div class="mt-2 flex flex-wrap gap-2">
 			{#each hits as o (o)}<button type="button" class="chip" onclick={() => toggle(o)}>{o}</button>{/each}
@@ -44,9 +48,9 @@
 		</div>
 	{/if}
 	{#if groups && !term}
-		<button type="button" class="mt-1 min-h-11 font-semibold text-leaf underline decoration-2 underline-offset-4" aria-expanded={browse} onclick={() => (browse = !browse)}>{browse ? 'Aromen ausblenden' : 'Aromen durchsehen'}</button>
+		<Btn size="sm" class="mt-2" aria-expanded={browse} onclick={() => (browse = !browse)}>{browse ? 'Liste schliessen' : 'Alle Aromen'}</Btn>
 		{#if browse}
-			<div class="panel grid gap-4 p-3">
+			<div class="panel mt-3 grid gap-4 p-3">
 				{#each groups as g (g.group)}
 					<div>
 						<p class="mb-2 text-sm font-bold">{g.group}</p>

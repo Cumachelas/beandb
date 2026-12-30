@@ -14,7 +14,7 @@
 	const me = $derived(data.user!.id);
 </script>
 
-<Header title="Nutzer" back="/mehr"><Btn variant="secondary" onclick={() => (adding = true)}><Plus size={20} strokeWidth={3} /> Neu</Btn></Header>
+<Header title="Nutzer"><Btn variant="secondary" onclick={() => (adding = true)}><Plus size={20} strokeWidth={3} /> Neu</Btn></Header>
 <ul class="panel rows overflow-hidden">
 	{#each data.users as u (u.id)}
 		<li><button type="button" class="flex w-full items-center gap-3 p-3 text-left active:bg-muted" onclick={() => (openId = u.id)}>
